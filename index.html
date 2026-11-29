@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Corner — Boxe</title>
+<meta name="theme-color" content="#f5f3ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0e10" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Corner">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--bg:#f5f3ef;--card:#fff;--tx:#1a1a1a;--mu:#6b6b6b;--ac:#d62828;--bd:#e4e0d9;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e0e10;--card:#1a1a1d;--tx:#f3f3f3;--mu:#9a9a9f;--ac:#e63946;--bd:#2a2a2e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e0e10;--card:#1a1a1d;--tx:#f3f3f3;--mu:#9a9a9f;--ac:#e63946;--bd:#2a2a2e;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;cursor:pointer}
+#app{max-width:520px;margin:0 auto;padding:16px 16px 100px}
+h1{font-size:30px;margin:8px 0 2px;letter-spacing:-.5px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--mu);margin:22px 0 6px}
+.mu{color:var(--mu)}p{margin:6px 0}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;margin:12px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.btn{display:block;width:100%;padding:14px;border-radius:14px;border:0;background:var(--ac);color:#fff;font-weight:600;margin:10px 0}
+.btn.ghost{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.chip{padding:8px 14px;border-radius:99px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
+.chip.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.lbl{font-size:13px;color:var(--mu);margin:10px 0 4px}
+.item{display:flex;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin:8px 0}
+.rpe{font-size:13px;font-weight:600;color:var(--ac);white-space:nowrap;text-align:right}
+.x{display:block;margin-top:6px;border:0;background:none;color:var(--mu);font-size:13px;padding:2px 0}
+.nt{font-size:14px;margin-top:4px}
+.dots{display:flex;gap:8px;margin-top:10px;align-items:center}
+.dot{width:26px;height:26px;border-radius:50%;border:2px solid var(--bd)}.dot.on{background:var(--ac);border-color:var(--ac)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px}.stat b{font-size:26px;display:block}
+.step{display:flex;align-items:center;gap:10px}
+.step button{width:38px;height:38px;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:20px}
+.step b{min-width:54px;text-align:center}
+input[type=date],input[type=number],textarea{width:100%;padding:11px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit}
+input[type=range]{width:100%;accent-color:var(--ac)}
+.seg{display:flex;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:3px;margin:10px 0}
+.seg button{flex:1;padding:9px;border:0;border-radius:9px;background:none;color:var(--mu)}.seg button.on{background:var(--ac);color:#fff}
+.blk{padding:9px 0;border-top:1px solid var(--bd);font-size:14px}
+.bars{display:flex;gap:6px;align-items:flex-end;height:130px;margin-top:10px}
+.bc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:11px;color:var(--mu);gap:2px}
+.bar{width:100%;background:var(--ac);border-radius:5px 5px 0 0;min-height:2px}
+#tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:10}
+#tabs button{flex:1;border:0;background:none;color:var(--mu);padding:4px;font-size:12px}
+#tabs button.on{color:var(--ac);font-weight:600}
+#tabs i{display:block;font-style:normal;font-size:20px}
+#tm{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(16px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px));color:#fff;text-align:center;overflow:auto}
+#tm .tt{display:flex;justify-content:space-between;width:100%;align-items:center;opacity:.9}
+#tm .tt button{background:rgba(255,255,255,.18);border:0;color:#fff;padding:8px 14px;border-radius:99px}
+.tn{font-size:28px;font-weight:700}.tl{font-size:18px;opacity:.85}
+.tc{font-size:min(30vw,150px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.tq{font-size:19px;max-width:420px}.tx{opacity:.8}
+.tb{display:flex;gap:12px;width:100%;max-width:420px}
+.tb button{flex:1;padding:16px;border-radius:14px;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:18px;font-weight:600}
+#tm .fin{width:100%;max-width:420px}
+#tm .fin .btn{background:#fff;color:#111}#tm .fin .btn.ghost{background:none;color:#fff;border-color:rgba(255,255,255,.4)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav id="tabs">
+<button data-a="tab" data-t="home"><i>🏠</i>Accueil</button>
+<button data-a="tab" data-t="train"><i>🥊</i>Séance</button>
+<button data-a="tab" data-t="log"><i>📓</i>Journal</button>
+<button data-a="tab" data-t="prog"><i>📈</i>Progrès</button>
+</nav>
+<div id="tm" hidden></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const day=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+const mon=d=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()-(x.getDay()+6)%7);return day(x)};
+const TL={club:'Cours au club',spar:'Sparring',sac:'Sac',cardio:'Corde / cardio',tech:'Technique',app:'Séance perso',free:'Timer libre',autre:'Autre'};
+const LOGT=['club','spar','sac','cardio','tech','autre'];
+const FL={mix:'Mixte',tech:'Technique',cardio:'Cardio',pow:'Puissance',def:'Défense'};
+const LV={deb:'Débutant',inter:'Intermédiaire',av:'Avancé'};
+const CB={deb:['1-2','1-1-2','1-2-3','2-3-2','1-2-esquive-2','1-2-3-2'],
+inter:['1-2-3-2','1-2-5-2','1-1-2-3','1-2-3-6-3','2-3-esquive-2-3','1-2-roulade-3-2','1-6-3-2'],
+av:['1-2-3-2-esquive-2-3','1-1-2-5-2-3','1-2-3-6-3-2','1-2-esquive-2-3-2','1-6-3-2-roulade-3-2','1-2-5-2-esquive-2-3-2','2-3-6-3-2-1']};
+const LIM={rounds:[1,30,1],work:[10,600,15],rest:[0,300,5],goal:[1,7,1]};
+const PRE={b6:{rounds:6,work:180,rest:60},a3:{rounds:3,work:120,rest:60},c12:{rounds:12,work:180,rest:60},tab:{rounds:8,work:20,rest:10}};
+const COL={prep:'#8a6a0a',warm:'#b4561a',work:'#b3141f',rest:'#17653f',cool:'#245a94'};
+const LK='corner-v1';
+let S={logs:[],cfg:{level:'inter',goal:3,rounds:6,work:180,rest:60},gen:{dur:30,focus:'mix',eq:'sac'},body:{h:190,w:[{d:'2026-11-29',v:79}]},updated:0};
+let tab='home',mode='perso',plan=null,D=null,delArm=null,T=null,TI,AC,WI='',cs=null;
+
+/* ---------- Persistance (localStorage) + sauvegarde ---------- */
+let msg='';
+function loadLocal(){try{const j=localStorage.getItem(LK);if(j)S=Object.assign(S,JSON.parse(j))}catch(e){}}
+function save(){S.updated=Date.now();try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){msg='Enregistrement impossible : stockage du navigateur plein ou bloqué.'}}
+const backup=()=>JSON.stringify({app:'corner',v:1,exported:new Date().toISOString(),data:S},null,1);
+function exported(m){S.lastExport=Date.now();save();msg=m;render()}
+async function doExport(){
+  const txt=backup(),name='corner-'+day(new Date())+'.json';
+  try{
+    const f=new File([txt],name,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Sauvegarde Corner'});return exported('Sauvegarde exportée.')}
+  }catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;
+  document.body.appendChild(a);a.click();a.remove();exported('Sauvegarde exportée.');
+}
+async function doCopy(){try{await navigator.clipboard.writeText(backup());exported('Copié dans le presse-papiers.')}catch(e){msg='Copie impossible : utilise l’export en fichier.';render()}}
+function applyImport(t){
+  try{const j=JSON.parse(t),d=j.data||j;if(!d||!Array.isArray(d.logs))throw 0;S=Object.assign(S,d);save();msg='Import réussi : '+S.logs.length+' séances.'}
+  catch(e){msg='Fichier invalide : choisis une sauvegarde Corner (.json).'}
+  render();
+}
+async function doPaste(){try{applyImport(await navigator.clipboard.readText())}catch(e){msg='Lecture du presse-papiers impossible : utilise l’import en fichier.';render()}}
+
+/* ---------- Données & stats ---------- */
+const sorted=()=>[...S.logs].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+const cnt=w=>S.logs.filter(l=>mon(l.date)===w).length;
+const dfmt=d=>new Date(d+'T12:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
+const rl=v=>v+' · '+(v<=3?'Facile':v<=6?'Modéré':v<=8?'Dur':'À fond');
+function weeks(n){const o=[],m=mon(day(new Date()));for(let i=n-1;i>=0;i--){const d=new Date(m+'T12:00');d.setDate(d.getDate()-7*i);o.push(day(d))}return o}
+function streak(){const g=S.cfg.goal;let w=mon(day(new Date())),s=cnt(w)>=g?1:0;for(let i=0;i<200;i++){const d=new Date(w+'T12:00');d.setDate(d.getDate()-7);w=day(d);if(cnt(w)>=g)s++;else break}return s}
+function adapt(){
+  const L=sorted(),now=Date.now();
+  const l3=L.filter(l=>now-new Date(l.date+'T12:00')<14*864e5).slice(0,3);
+  const avg=l3.length?l3.reduce((s,l)=>s+l.rpe,0)/l3.length:0;
+  const age=L.length?(new Date(day(new Date())+'T12:00')-new Date(L[0].date+'T12:00'))/864e5:99;
+  if(L.length&&age<=1&&L[0].rpe>=8)return{mod:-1,note:'Ta dernière séance était dure (RPE '+L[0].rpe+') : volume réduit d’un round et repos allongé.'};
+  if(l3.length>=3&&avg<=5.5)return{mod:1,note:'Tes 3 dernières séances étaient faciles (RPE moyen '+avg.toFixed(1)+') : on ajoute un round.'};
+  return{mod:0,note:L.length?'Charge récente équilibrée : séance standard.':'Pas encore d’historique : séance standard. Elle s’adaptera à tes retours (RPE).'};
+}
+
+/* ---------- Génération de séance ---------- */
+const pick=(a,n)=>[...a].sort(()=>Math.random()-.5).slice(0,n);
+function gen(){
+  const g=S.gen,lv=S.cfg.level,a=adapt(),bag=g.eq==='sac';
+  const work=lv==='deb'?120:180;let rest=g.focus==='pow'?90:60;if(a.mod<0)rest+=15;
+  const tap=g.tap!==0&&(g.focus==='cardio'||g.focus==='mix')&&g.dur>=30;
+  const reps=Math.max(4,(lv==='deb'?6:lv==='inter'?8:10)+2*a.mod),tsec=tap?180+reps*60:0;
+  let n=Math.max(2,Math.floor((g.dur*60-360-tsec)/(work+rest))+a.mod);
+  const fin=!tap&&n>=4&&(g.focus==='cardio'||g.focus==='mix');if(fin)n--;
+  const T0={tech:['Ombre technique','Qualité avant vitesse : pivote sur chaque 3-4-5-6, garde haute.'],
+    sac:[bag?'Sac':'Ombre intensive','Frappe, puis sors : ne reste pas dans l’axe.'],
+    cardio:[bag?'Sac volume':'Ombre volume','Rythme constant, enchaîne sans t’arrêter, 10 s de jeu de jambes entre deux séries.'],
+    pow:[bag?'Sac puissance':'Ombre explosive','Chaque combo à 90 %, expire sur chaque coup, reset 3 s.'],
+    def:['Ombre défense','Après chaque combo : esquive ou parade, puis contre.']};
+  const seq={mix:['tech','sac','cardio','def','sac','cardio'],tech:['tech'],cardio:['cardio'],pow:['pow'],def:['def']}[g.focus];
+  const items=[{kind:'warm',name:'Échauffement',lab:'',work:180,rest:30,cue:'Corde à sauter souple (rebonds très ras du sol), puis mobilité chevilles, hanches, épaules. Si les tibias tirent, passe en pas chassés.'}];
+  for(let i=0;i<n;i++){const t=T0[seq[i%seq.length]],cb=pick(CB[lv],2);
+    items.push({kind:'work',name:t[0],lab:'Round '+(i+1)+'/'+n,work,rest,cue:cb[0]+' puis '+cb[1]+'. '+t[1]})}
+  if(fin)items.push({kind:'work',name:'Finisher',lab:'',work:120,rest:30,cue:'40 s squat thrusts sans saut, 40 s gainage, 40 s mountain climbers. Tout donner.'});
+  if(tap)items.push({kind:'warm',name:'Tapis : mise en route',lab:'',work:180,rest:0,cue:'Marche active : 4,5 à 5,5 km/h, pente 2 à 3 %. Pas de course.'},{kind:'work',name:'Tapis : fractionné',lab:'',work:30,rest:30,reps,rn:'Récup',rc:'Pente 1 à 2 %, 4,5 km/h. Respire.',cue:'30 s de marche rapide en pente (5,5 à 6,5 km/h, pente 8 à 12 %), puis 30 s de récupération.'});
+  items.push({kind:'cool',name:'Retour au calme',lab:'',work:180,rest:0,cue:tap?'2 min de marche lente sur le tapis, puis étirements mollets, hanches, épaules.':'Étirements épaules, hanches, mollets. Respire lentement.'});
+  const min=Math.round(items.reduce((s,x)=>s+(x.reps||1)*(x.work+x.rest),0)/60);
+  return{title:FL[g.focus]+' · '+min+' min',note:a.note,items};
+}
+function planPh(p){
+  const o=[{kind:'prep',name:'Prépare-toi',secs:10,cue:p.title}];
+  p.items.forEach((it,i)=>{const R=it.reps||1,last=i===p.items.length-1;
+    for(let r=1;r<=R;r++){o.push({kind:it.kind,name:it.name,lab:R>1?'Fractionné '+r+'/'+R:it.lab,secs:it.work,cue:it.cue});
+      if(it.rest&&(r<R||!last))o.push({kind:'rest',name:it.rn||'Repos',secs:it.rest,cue:it.rc||'Respire, bois, relâche les épaules.'})}});
+    
+  return o;
+}
+function freePh(){
+  const c=S.cfg,o=[{kind:'prep',name:'Prépare-toi',secs:10,cue:''}];
+  for(let i=1;i<=c.rounds;i++){o.push({kind:'work',name:'Round '+i+'/'+c.rounds,lab:'',secs:c.work,cue:''});if(c.rest&&i<c.rounds)o.push({kind:'rest',name:'Repos',secs:c.rest,cue:''})}
+  return o;
+}
+
+/* ---------- Timer ---------- */
+function ac(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}return AC}
+function beep(f,d,v,at){const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+(at||0);
+  o.frequency.value=f;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(v||.3,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.start(t);o.stop(t+d)}
+function cue(k){
+  if(k==='work'||k==='warm'){beep(880,.9,.35);beep(1320,.9,.15)}
+  else if(k==='rest'||k==='cool'){beep(520,.35);beep(520,.35,.3,.45)}
+  else beep(700,.15);
+  try{navigator.vibrate&&navigator.vibrate(k==='work'?[300]:[150,80,150])}catch(e){}
+}
+function startTimer(ph,meta){
+  ac();T={phases:ph,meta,paused:false,last:-1,cs:false};
+  $('#tm').hidden=false;go(0);clearInterval(TI);TI=setInterval(tick,200);
+  try{navigator.wakeLock.request('screen').then(w=>{if(T)T.wl=w}).catch(()=>{})}catch(e){}
+}
+function go(i){T.i=i;T.cs=false;const p=T.phases[i];T.end=Date.now()+p.secs*1000;T.last=-1;cue(p.kind);drawT()}
+function next(){if(T.i>=T.phases.length-1)finish(true);else go(T.i+1)}
+function leftS(){return Math.ceil((T.paused?T.rem:T.end-Date.now())/1000)}
+function tick(){
+  if(!T||T.paused||T.fin)return;
+  const left=leftS(),p=T.phases[T.i];
+  if(left<=0){next();return}
+  if(left!==T.last){T.last=left;
+    if(p.kind==='work'&&left===10&&p.secs>20){beep(1000,.12);beep(1000,.12,.3,.2)}
+    else if(left<=3)beep(700,.12)}
+  upd();
+}
+function upd(){const e=$('#tc');if(e)e.textContent=fmt(Math.max(0,leftS()))}
+function drawT(){
+  const p=T.phases[T.i],nx=T.phases[T.i+1],o=$('#tm');
+  o.style.background=COL[p.kind];
+  o.innerHTML='<div class="tt"><span>'+(T.i+1)+' / '+T.phases.length+'</span><button data-a="tstop">'+(T.cs?'Confirmer ?':'Quitter')+'</button></div>'
+   +'<div><div class="tn">'+esc(p.name)+'</div><div class="tl">'+esc(p.lab||'')+'</div></div>'
+   +'<div id="tc" class="tc"></div><div class="tq">'+esc(p.cue||'')+'</div>'
+   +'<div class="tx">'+(nx?'Ensuite : '+esc(nx.name)+' · '+fmt(nx.secs):'Dernière phase !')+'</div>'
+   +'<div class="tb"><button data-a="tprev">⏮</button><button data-a="tpause">'+(T.paused?'Reprendre':'Pause')+'</button><button data-a="tskip">⏭</button></div>';
+  upd();
+}
+function finish(done){
+  clearInterval(TI);T.fin=true;try{T.wl&&T.wl.release()}catch(e){}
+  let secs=0,rounds=0;const n=done?T.phases.length:T.i;
+  for(let i=0;i<n;i++){secs+=T.phases[i].secs;if(T.phases[i].kind==='work'&&!T.meta.cat)rounds++}
+  if(!done)secs+=T.phases[T.i].secs-Math.max(0,leftS());
+  const m=T.meta,c=S.cfg,min=Math.round(secs/60);
+  if(min<1){closeT();return}
+  D={date:day(new Date()),type:m.plan||m.cat?'app':'free',title:m.plan?m.plan.title:m.cat?m.cat.title:c.rounds+' × '+fmt(c.work),min,rpe:7,rounds,notes:''};
+  const o=$('#tm');o.style.background='#18181b';
+  o.innerHTML='<div></div><div><div class="tn">'+(done?'Séance terminée 🥊':'Séance arrêtée')+'</div><div class="tl">'+min+' min'+(rounds?' · '+rounds+' rounds':'')+'</div></div>'
+   +'<div class="fin"><div class="lbl" style="color:#ccc">Intensité ressentie : <b class="rl">'+rl(7)+'</b></div><input type="range" min="1" max="10" value="7" data-d="rpe">'
+   +'<button class="btn" data-a="tsave">Enregistrer dans le journal</button><button class="btn ghost" data-a="tclose">Ne pas enregistrer</button></div>';
+}
+function closeT(){clearInterval(TI);try{T&&T.wl&&T.wl.release()}catch(e){}T=null;D=null;$('#tm').hidden=true}
+
+/* ---------- Vues ---------- */
+const chip=(o,k,v,l,on,n)=>'<button class="chip'+(on?' on':'')+'" data-a="set" data-o="'+o+'" data-k="'+k+'" data-v="'+v+'"'+(n?' data-n="1"':'')+'>'+l+'</button>';
+const stp=(k,l,f)=>'<div class="row" style="margin:6px 0"><span>'+l+'</span><div class="step"><button data-a="st" data-k="'+k+'" data-s="-1">−</button><b>'+f(S.cfg[k])+'</b><button data-a="st" data-k="'+k+'" data-s="1">+</button></div></div>';
+function item(l,del){
+  return '<div class="item"><div><b>'+esc(TL[l.type]||'Séance')+(l.title?' · '+esc(l.title):'')+'</b><div class="mu">'+dfmt(l.date)+' · '+l.min+' min'+(l.rounds?' · '+l.rounds+' rounds':'')+'</div>'
+   +(l.notes?'<div class="nt">'+esc(l.notes)+'</div>':'')+'</div><div class="rpe">RPE '+l.rpe
+   +(del?'<button class="x" data-a="del" data-id="'+l.id+'">'+(delArm===l.id?'Confirmer':'Supprimer')+'</button>':'')+'</div></div>';
+}
+function vHome(){
+  const w=mon(day(new Date())),c=cnt(w),g=S.cfg.goal,last=sorted().slice(0,3);
+  let dots='';for(let i=0;i<g;i++)dots+='<div class="dot'+(i<c?' on':'')+'"></div>';
+  if(c>g)dots+='<span class="mu">+'+(c-g)+'</span>';
+  return '<h1>Corner</h1><p class="mu">'+new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+'</p>'
+   +'<div class="card"><div class="row"><b>Cette semaine</b><span>'+c+' / '+g+' séances</span></div><div class="dots">'+dots+'</div></div>'
+   +'<div class="card"><b>Pour aujourd’hui</b><p class="mu">'+adapt().note+'</p><button class="btn" data-a="goTrain">Générer ma séance</button></div>'
+   +'<button class="btn ghost" data-a="newLog">+ Logger une séance de club</button>'
+   +'<h2>Dernières séances</h2>'+(last.length?last.map(l=>item(l)).join(''):'<p class="mu">Aucune séance enregistrée pour l’instant.</p>');
+}
+function vTrain(){
+  const g=S.gen;
+  let h='<h1>Séance</h1><div class="seg"><button class="'+(mode==='perso'?'on':'')+'" data-a="mode" data-v="perso">Générer</button><button class="'+(mode==='cat'?'on':'')+'" data-a="mode" data-v="cat">Catalogue</button><button class="'+(mode==='libre'?'on':'')+'" data-a="mode" data-v="libre">Timer libre</button></div>';
+  if(mode==='cat')return h+vCat();
+  if(mode==='perso'){
+    h+='<div class="lbl">Durée</div><div class="chips">'+[20,30,45,60].map(v=>chip('gen','dur',v,v+' min',g.dur===v,1)).join('')+'</div>'
+     +'<div class="lbl">Objectif</div><div class="chips">'+Object.keys(FL).map(k=>chip('gen','focus',k,FL[k],g.focus===k)).join('')+'</div>'
+     +'<div class="lbl">Matériel</div><div class="chips">'+chip('gen','eq','sac','Sac de frappe',g.eq==='sac')+chip('gen','eq','ombre','Sans sac',g.eq==='ombre')+'</div>'
+     +'<div class="lbl">Tapis de course (Cardio et Mixte, 30 min et +)</div><div class="chips">'+chip('gen','tap',1,'Avec tapis',g.tap!==0,1)+chip('gen','tap',0,'Sans tapis',g.tap===0,1)+'</div>'
+     +'<button class="btn'+(plan?' ghost':'')+'" data-a="gen">'+(plan?'Régénérer':'Générer ma séance')+'</button>';
+    if(plan)h+='<div class="card"><b>'+plan.title+'</b><p class="mu">Niveau '+LV[S.cfg.level].toLowerCase()+'. '+plan.note+'</p>'
+      +plan.items.map(i=>'<div class="blk"><div class="row"><b>'+i.name+(i.reps?' × '+i.reps:i.lab?' · '+i.lab:'')+'</b><span class="mu">'+fmt(i.work)+(i.reps?' / '+fmt(i.rest):'')+'</span></div><div class="mu">'+i.cue+'</div></div>').join('')
+      +'<button class="btn" data-a="run">Lancer le timer</button><p class="mu" style="font-size:13px">1 jab · 2 direct · 3 crochet avant · 4 crochet arrière · 5 uppercut avant · 6 uppercut arrière</p></div>';
+  }else{
+    h+='<div class="lbl">Préréglages</div><div class="chips">'+[['b6','6 × 3 min'],['a3','3 × 2 min'],['c12','12 × 3 min'],['tab','Tabata']].map(p=>'<button class="chip" data-a="preset" data-v="'+p[0]+'">'+p[1]+'</button>').join('')+'</div>'
+     +'<div class="card">'+stp('rounds','Rounds',v=>v)+stp('work','Round',fmt)+stp('rest','Repos',fmt)+'</div><button class="btn" data-a="runFree">Lancer</button>';
+  }
+  return h;
+}
+function vLog(){
+  let h='<h1>Journal</h1>';
+  if(D){
+    h+='<div class="card"><div class="lbl">Type</div><div class="chips">'+LOGT.map(t=>chip('D','type',t,TL[t],D.type===t)).join('')+'</div>'
+     +'<div class="lbl">Date</div><input type="date" data-d="date" value="'+esc(D.date)+'">'
+     +'<div class="lbl">Durée (min)</div><input type="number" inputmode="numeric" data-d="min" value="'+esc(D.min)+'">'
+     +'<div class="lbl">Rounds (optionnel)</div><input type="number" inputmode="numeric" data-d="rounds" value="'+esc(D.rounds)+'">'
+     +'<div class="lbl">Intensité (RPE) : <b class="rl">'+rl(D.rpe)+'</b></div><input type="range" min="1" max="10" data-d="rpe" value="'+D.rpe+'">'
+     +'<div class="lbl">Notes (ressenti, points à travailler)</div><textarea rows="3" data-d="notes">'+esc(D.notes)+'</textarea>'
+     +'<button class="btn" data-a="saveLog">Enregistrer</button><button class="btn ghost" data-a="cancelLog">Annuler</button></div>';
+  }else h+='<button class="btn" data-a="newLog">+ Ajouter une séance</button>';
+  const L=sorted();
+  return h+(L.length?L.map(l=>item(l,true)).join(''):'<p class="mu">Rien pour l’instant. Ajoute ta séance de club après l’entraînement.</p>');
+}
+function vProg(){
+  const L=S.logs,now=new Date(),ms=day(now).slice(0,7),mo=L.filter(l=>l.date.slice(0,7)===ms);
+  const r30=L.filter(l=>now-new Date(l.date+'T12:00')<30*864e5);
+  const avg=r30.length?(r30.reduce((s,l)=>s+l.rpe,0)/r30.length).toFixed(1):'–';
+  const ws=weeks(8),data=ws.map(w=>L.filter(l=>mon(l.date)===w).reduce((s,l)=>s+l.min,0)),mx=Math.max(60,...data);
+  return '<h1>Progrès</h1><div class="grid">'
+   +'<div class="stat"><b>'+mo.length+'</b><span class="mu">séances ce mois</span></div>'
+   +'<div class="stat"><b>'+mo.reduce((s,l)=>s+l.min,0)+'</b><span class="mu">minutes ce mois</span></div>'
+   +'<div class="stat"><b>'+streak()+'</b><span class="mu">semaines d’affilée (objectif)</span></div>'
+   +'<div class="stat"><b>'+avg+'</b><span class="mu">RPE moyen (30 j)</span></div></div>'
+   +'<h2>Minutes par semaine</h2><div class="card"><div class="bars">'
+   +ws.map((w,i)=>'<div class="bc"><span>'+(data[i]||'')+'</span><div class="bar" style="height:'+Math.round(data[i]/mx*90)+'px"></div><span>'+w.slice(8)+'/'+w.slice(5,7)+'</span></div>').join('')+'</div></div>'
+   +vBody()+'<h2>Réglages</h2><div class="card"><div class="lbl">Niveau</div><div class="chips">'+Object.keys(LV).map(k=>chip('cfg','level',k,LV[k],S.cfg.level===k)).join('')+'</div>'
+   +stp('goal','Objectif / semaine',v=>v)+'</div>'
+   +'<h2>Sauvegarde</h2><div class="card"><p class="mu" style="font-size:14px">Tes données sont enregistrées uniquement sur ce téléphone. Exporte-les de temps en temps : si tu vides les données du navigateur, elles sont perdues.</p><div class="mu" style="font-size:13px">'+(S.lastExport?'Dernier export : '+new Date(S.lastExport).toLocaleDateString('fr-FR'):'Jamais exporté')+'</div><button class="btn" data-a="exp">Exporter en fichier</button><button class="btn ghost" data-a="cpy">Copier dans le presse-papiers</button><button class="btn ghost" data-a="pst">Coller une sauvegarde</button><label class="btn ghost" style="text-align:center">Importer un fichier<input type="file" id="imp" accept=".json,application/json" hidden></label>'+(msg?'<p>'+esc(msg)+'</p>':'')+'</div>';
+}
+/* ---------- Catalogue ---------- */
+const W=(kind,name,secs,cue,lab)=>({kind,name,secs,cue,lab:lab||''});
+const RP=(lab,list,secs,rest)=>list.flatMap((r,i)=>[W('work',r[0],secs,r[1],lab+' · '+(i+1)+'/'+list.length)].concat(rest&&i<list.length-1?[W('rest','Repos',rest,'Respire, relâche les épaules.',lab)]:[]));
+const FR=Array.from({length:9},(_,i)=>[W('work','Accélération',30,'Allure soutenue, sprint contrôlé : 13 à 15 km/h.','Fractionné '+(i+1)+'/9'),W('rest','Trot lent',30,'Trot très lent ou marche rapide : 5,5 à 7 km/h.','Fractionné '+(i+1)+'/9')]).flat();
+const TOUR=n=>[W('work','Pompes',45,'10 à 15 reps, descente contrôlée, gainage solide, coudes légèrement rentrés.','Tour '+n+'/3'),W('work','Gainage dynamique',45,'Planche avec shoulder taps (sans balancer le bassin) ou mountain climbers contrôlés.','Tour '+n+'/3'),W('work','Cardio / explosivité',45,'Corde dynamique ou squat thrusts contrôlés, sans impact excessif.','Tour '+n+'/3')].concat(n<3?[W('rest','Repos',60,'Respire, relâche.','Renforcement')]:[]);
+const CAT=[
+{id:'c1',title:'Cardio & déplacements',tags:['Corde à sauter','Tapis de course'],goal:'Caisse cardio (endurance, récupération entre les rounds) et automatisation des déplacements, esquives et sorties d’axe pour le sparring.',
+tips:'Reste très ras du sol à la corde et en shadow pour ménager les mollets avant le tapis. Sous fatigue, privilégie la propreté de la garde et des pivots plutôt que la vitesse des bras.',
+blocks:[
+{n:'Échauffement',s:[W('warm','Corde à sauter souple',300,'2 min de rebonds légers sur l’avant-pied, 2 min de jeu de jambes boxe avec petits transferts gauche/droite, 1 min un peu plus rythmée.'),W('warm','Déplacements à vide',180,'Garde haute, sans frapper : avant, arrière, pas chassés, quarts de tour sur le pied avant. Équilibre et écartement constant des pieds.'),W('warm','Mobilité rapide',120,'Rotations d’épaules, ouvertures de hanches, rotations du buste.')]},
+{n:'Shadow technique',s:RP('Shadow technique',[['Jab, distance & feintes','Bras avant uniquement : jab simple, double jab, jab au corps, feintes d’épaule. Après chaque jab, demi-pas de retrait ou pas de côté.'],['Esquives rotatives (slips) & ripostes','Décale la tête à gauche ou à droite, yeux sur l’adversaire, puis direct ou crochet court immédiat.'],['Flexions (ducks/weaves) & pivots','Fléchis sur les jambes sous un crochet large, pivote à 90° pour sortir de l’axe, combo de 2 coups (crochet corps – crochet tête).'],['Défense active','Blocages serrés (coudes rentrés, gants aux tempes), pas de retrait hors de portée, contre en 2 ou 3 coups.'],['Sparring libre à 70 %','Assemble tout, rythme fluide et continu, jamais statique après avoir frappé.']],180,60)},
+{n:'Shadow cardio & corde',s:[W('work','Corde fractionnée',180,'30 s à cadence élevée (ou montées de genoux rapides), 30 s de saut très calme en respirant par le nez.'),W('rest','Récupération active',60,'Marche lente, bras relâchés.'),W('work','Shadow vitesse & rush',180,'Déplacements fluides à 60 %, toutes les 20 s un rush de 5 s en directs rapides (1-2-1-2), épaules basses.'),W('work','Shadow sorties d’axe sous fatigue',180,'Mains collées au menton malgré l’essoufflement, esquive ou pivot après chaque combo de 2-3 coups, ne baisse jamais la tête.')]},
+{n:'Tapis de course',s:[W('warm','Mise en route',180,'Footing modéré et confortable : 9 à 10,5 km/h. Inclinaison conseillée : 1 à 1,5 %.')].concat(FR,[W('cool','Retour au calme sur tapis',180,'2 min de footing très lent, puis 1 min de marche lente.')])},
+{n:'Retour au calme',s:[W('cool','Respiration contrôlée',120,'4 s d’inspiration par le nez, 6 s d’expiration longue par la bouche.'),W('cool','Étirements doux',180,'Mollets/tibias, quadriceps, fléchisseurs de hanche, épaules.')]}
+]},
+{id:'c2',title:'Solo : déplacements, esquives & cardio',tags:['Corde à sauter','Sac de frappe'],goal:'Autonomie technique en sparring (entrées/sorties, esquives, sorties d’axe) et cardio, en complément des 2 séances encadrées.',
+tips:'Qualité avant volume : si la garde descend ou si le buste plonge, ralentis. Sors toujours de l’axe après la dernière frappe. Garde de la fraîcheur pour tes cours encadrés.',
+blocks:[
+{n:'Échauffement',s:[W('warm','Corde à sauter souple',240,'Rebonds légers sur la plante des pieds, petits transferts gauche/droite, jeu de jambes boxe. Épaules relâchées ; si les tibias tirent, remplace 1 min par des pas chassés ou des montées de genoux lentes.'),W('warm','Déplacements à vide',240,'Avance, recule, pas chassés. Garde haute, coudes aux côtes, bon écartement : ne croise jamais les pieds.'),W('warm','Mobilisation & gainage actif',240,'Rotations d’épaules, ouvertures de hanches, fentes dynamiques + 45 s de planche avant.')]},
+{n:'Shadow',s:RP('Shadow',[['Pas d’entrée / pas de sortie + jab','Avance d’un petit pas avec un jab sec, recule d’un pas en ramenant la main au menton. Cherche la distance juste.'],['Esquive rotative (slip) & riposte','Simule un direct : léger slip (rotation du buste, yeux sur l’adversaire), puis crochet ou direct court aussitôt.'],['Esquive cassée (duck/weave) & angle','Fléchis sur les jambes (pas seulement le dos) sous un crochet large, puis pivote d’un quart de tour pour sortir de l’axe.'],['Sparring imaginaire 60-70 %','Déplacements, feintes d’épaule, esquives, combos courts (2-3 coups). Jamais statique après avoir frappé.']],180,45)},
+{n:'Sac',s:RP('Sac',[['Jab / direct en mouvement','Tourne autour du sac. À chaque arrêt d’appuis, jab ou 1-2 propre, puis reprends le déplacement circulaire.'],['Esquive puis frappe','Touche légèrement le sac comme une remise, esquive latérale ou flexion des jambes, puis crochet ou uppercut avec transfert de poids.'],['Sortie d’axe après combinaison','Combo courte (jab – direct – crochet gauche), puis pivote tout de suite sur le côté.'],['Cardio / vitesse (30/30)','30 s de séries rapides et légères, 30 s de récupération active (déplacements, garde haute) autour du sac.']],180,60)},
+{n:'Renforcement',s:[...TOUR(1),...TOUR(2),...TOUR(3)]},
+{n:'Retour au calme',s:[W('cool','Marche lente & respiration',120,'Inspire par le nez, expire longuement par la bouche pour faire redescendre le cœur.'),W('cool','Étirements légers',180,'Épaules, pectoraux, fléchisseurs de hanche, mollets/tibias.')]}
+]}
+];
+const WU=()=>({n:'Échauffement',s:[W('warm','Corde à sauter souple',240,'Rebonds très ras du sol sur l’avant-pied, genoux souples. Si les tibias tirent, passe 30 s en pas chassés puis reprends.'),W('warm','Mobilité chevilles & hanches',180,'Cercles de chevilles, montées sur pointes, ouvertures de hanches, rotations d’épaules.'),W('warm','Shadow léger',180,'À 50 % : jab et 1-2 pour réveiller les épaules.')]});
+const CD=()=>({n:'Retour au calme',s:[W('cool','Marche & respiration',120,'Marche lente, inspire par le nez, expire longuement.'),W('cool','Étirements',180,'Mollets, tibias, quadriceps, hanches, épaules.')]});
+const blk=(n,s)=>({n,s});
+const GA=()=>blk('Gainage',RP('Gainage',[['Planche','Avant-bras, bassin aligné, abdos serrés.'],['Gainage latéral droit','Corps aligné, hanche haute.'],['Gainage latéral gauche','Idem de l’autre côté.'],['Planche dynamique','Shoulder taps sans balancer le bassin.']],40,15));
+const HI=n=>Array.from({length:n},(_,i)=>[W('work','Montée',30,'Marche rapide 5,5 à 6,5 km/h, pente 8 à 12 %. Ne te tiens pas à la barre.','Fractionné '+(i+1)+'/'+n),W('rest','Récup',30,'Pente 1 à 2 %, 4,5 km/h. Respire.','Fractionné '+(i+1)+'/'+n)]).flat();
+const BU=(n,name,cue,lab)=>Array.from({length:n},(_,i)=>[W('work',name,20,cue,lab+' '+(i+1)+'/'+n),W('rest','Récup',10,'Bouge, respire.',lab)]).flat();
+const CIR=(lab,ex,secs,rest,n)=>Array.from({length:n},(_,t)=>ex.map(e=>W('work',e[0],secs,e[1],lab+' · tour '+(t+1)+'/'+n)).concat(t<n-1?[W('rest','Repos',rest,'Respire, bois.',lab)]:[])).flat();
+CAT.push(
+{id:'c3',title:'Sac : jab & distance',tags:['Sac','Sans impact'],goal:'Faire du jab et de la gestion de distance une arme, en profitant de ton allonge.',tips:'Ne reste jamais collé au sac : frappe à bout de bras, puis sors.',blocks:[WU(),blk('Shadow distance',RP('Shadow jab',[['Jab & retrait','Jab puis demi-pas arrière : garde la distance de ton bras tendu.'],['Double jab & feinte','Double jab, feinte d’épaule, pas de côté. Joue de ton allonge.'],['Jab corps / tête','Alterne jab au corps et à la tête, change d’angle à chaque série.'],['Défense de distance','Recule hors de portée, reviens avec un jab, parade le jab adverse imaginaire.']],180,45)),blk('Sac',RP('Sac',[['Jab seul en mouvement','Tourne autour du sac, jab à bonne distance, jamais collé.'],['1-2 & sortie','1-2 puis pas de côté ou pivot : ne reste pas dans l’axe.'],['Jab, direct, crochet','Jab pour mesurer, puis 1-2-3. Sors après chaque combo.'],['Entrées & sorties','Entre sur un jab, frappe 2 coups, sors. Main au menton.'],['Jab d’arrêt','Recule, jab quand le sac revient, puis déplace-toi.'],['Libre à 70 %','Combine tout, rythme continu, distance propre.']],180,60)),GA(),CD()]},
+{id:'c4',title:'Sac : endurance de rounds',tags:['Sac','Sans impact'],goal:'Tenir le rythme d’un sparring : 8 rounds avec des phases de tempo et de montée en intensité.',tips:'Garde la garde haute et les pivots propres, surtout dans les derniers rounds.',blocks:[WU(),blk('Sac',RP('Sac',[['Rythme constant','Tempo régulier à 60 %, combos de 2 à 4 coups, jeu de jambes entre les séries.'],['Montée progressive','Commence à 60 % et monte par paliers de 30 s jusqu’à 85 %.'],['Rythme constant','Même tempo : technique propre, garde haute.'],['20 s à fond / 10 s récup','Alterne 20 s intenses et 10 s lentes, sans t’arrêter de bouger.'],['Combos longs','Enchaîne 5 à 6 coups avec sortie d’axe.'],['Rythme constant','Reviens au tempo, respire.'],['20 s à fond / 10 s récup','Idem, sans baisser la garde.'],['Dernier round','Donne tout, mais garde la technique.']],180,45)),blk('Shadow sous fatigue',RP('Shadow',[['Shadow rythme sparring','Bouge sans cesse, combos courts, garde haute malgré la fatigue.'],['Shadow rythme sparring','Alterne 20 s à 80 % et 20 s à 50 %.'],['Shadow rythme sparring','Dernier round : propre avant d’être vite.']],120,30)),GA(),CD()]},
+{id:'c5',title:'Sac : combos & puissance',tags:['Sac','Sans impact'],goal:'Travailler des combos courts de 3 à 5 coups et frapper fort, avec des repos plus longs.',tips:'Puissance = hanches et expiration. Reset entre les séries plutôt que frapper en panique.',blocks:[WU(),blk('Shadow combos',RP('Shadow',[['Combos de 3 coups','1-2-3, 1-2-5, 2-3-2. Pivote sur chaque crochet.'],['Combos de 4-5 coups','1-2-3-2, 1-2-5-2, 1-1-2-3-2. Retour à la garde entre les coups.'],['Combo + sortie','Termine chaque combo par un pas de côté ou un pivot.']],180,45)),blk('Sac puissance',RP('Sac',[['Puissance : 1-2','Direct à 90 %, rotation de hanche, expire. Reset 3 s entre les séries.'],['Puissance : 1-2-3','1-2-3 appuyé, crochet avec les hanches.'],['Puissance : corps','Crochets au corps et direct, genoux fléchis.'],['Puissance : 2-3-2','Direct, crochet, direct : reviens au centre.'],['Combos libres à 90 %','5 coups maximum, reset 3 s.'],['Dernier round','Alterne 30 s de puissance et 30 s de tempo.']],180,90)),GA(),CD()]},
+{id:'c6',title:'Défense & réflexes',tags:['Shadow','Sac','Sans impact'],goal:'Esquives, parades, pivots et contres, pour être plus propre en sparring.',tips:'Une défense propre vient des jambes. Ne recule jamais en ligne droite.',blocks:[WU(),blk('Shadow défense',RP('Shadow',[['Slips','Évite un jab ou un direct imaginaire par rotation du buste, puis riposte.'],['Ducks & weaves','Fléchis sur les jambes, pas sur le dos, et sors de l’axe.'],['Parades & blocages','Parade le jab, bloque le crochet, contre en 2 coups.'],['Pas de retrait','Recule hors de portée puis reviens avec un jab.'],['Pivots','Esquive puis pivote à 90° pour changer d’angle.'],['Tout assemblé','Défense et contre sans jamais rester statique.']],180,45)),blk('Sac défense',RP('Sac',[['Frappe puis esquive','Combo de 2 coups, puis esquive le retour du sac.'],['Slip & contre','Slip quand le sac revient, contre direct.'],['Sortie d’axe','Combo de 3 coups, pivot immédiat.'],['Libre','Défense propre à 70 %.']],180,60)),GA(),CD()]},
+{id:'c7',title:'HIIT sac + tapis (marche en pente)',tags:['Sac','Tapis','Sans course ni saut'],goal:'Cardio intense pour le sparring en ménageant les tibias : sac à fond, puis marche rapide en forte pente.',tips:'Vitesses et pentes à adapter à ton tapis. Si les tibias tirent plus de quelques minutes, baisse la pente ou arrête.',blocks:[WU(),blk('Sac',RP('Sac',[['Rythme soutenu','80 % : combos de 3 à 5 coups, peu de pause.'],['20 s à fond / 10 s','Alterne 20 s à fond et 10 s lentes.'],['Rythme soutenu','Garde ton rythme, garde haute.'],['20 s à fond / 10 s','Idem, sans baisser la garde.'],['Dernier round','Tout donner, technique propre.']],180,60)),blk('Finisher sac',BU(8,'Sac à fond','Série rapide, garde haute.','Finisher')),blk('Tapis de course',[W('warm','Tapis : mise en route',180,'Marche active 4,5 à 5,5 km/h, pente 2 à 3 %. Pas de course.')].concat(HI(10),[W('cool','Tapis : retour au calme',120,'Marche lente 4 km/h, pente 0 %.')])),GA(),CD()]},
+{id:'c8',title:'Sac : rounds de sparring',tags:['Sac','Sans impact'],goal:'Reproduire l’intensité d’un sparring : rounds de 3 min, repos courts, intervalles à fond.',tips:'Imagine un adversaire : bouge, feinte, esquive. Ne reste jamais statique.',blocks:[WU(),blk('Sac en rounds de sparring',RP('Sac',[['Round 1 · Tempo','60-70 % : jab, mouvement, observe la distance.'],['Round 2 · Pression','Avance sur le sac, combos de 3 coups, sors.'],['Round 3 · Contre','Esquive puis contre, comme si le sac attaquait.'],['Round 4 · Tempo','Reviens à 60-70 %, respire.'],['Round 5 · Accélération','Dernières 60 s à 85 %.'],['Round 6 · Final','Comme le dernier round d’un sparring : tiens ta garde.']],180,45)),blk('Intervalles à fond',BU(8,'Sac à fond','Série rapide, garde haute.','Intervalle')),blk('Shadow sparring',RP('Shadow',[['Sparring imaginaire','Feintes, esquives, combos courts, bouge sans cesse.'],['Sparring imaginaire','Alterne pression et contre.'],['Sparring imaginaire','Rythme de fin de sparring : garde propre.']],180,45)),GA(),CD()]},
+{id:'c9',title:'Renfo poids du corps',tags:['Poids du corps','Sans impact'],goal:'Jambes, gainage, épaules et pompes, avec du travail de chevilles et de tibias.',tips:'Qualité avant répétitions. Le travail des tibias et des mollets aide à encaisser le sac et le sparring.',blocks:[WU(),blk('Jambes & mollets',CIR('Jambes',[['Squats','Dos droit, genoux dans l’axe des pieds, descente contrôlée.'],['Fentes alternées','Pas long, buste droit, genou avant stable.'],['Squat contre mur','Cuisses parallèles au sol, tiens la position.'],['Montées sur pointes','Lentes, talons hauts, descente sur 3 s.']],40,60,4)),blk('Haut du corps & gainage',CIR('Haut du corps',[['Pompes','Corps gainé, coudes rentrés, amplitude complète.'],['Planche','Bassin aligné, abdos serrés.'],['Pike push-ups','Hanches hautes, tête vers le sol : travaille les épaules.'],['Gainage latéral','Alterne 20 s de chaque côté.'],['Superman','Lève bras et jambes, serre le dos.']],40,60,4)),blk('Tibias & chevilles',RP('Tibias',[['Relevés de pointes','Dos au mur, talons au sol, lève les pointes de pieds : 20 reps.'],['Mollets sur marche','Montées lentes sur pointes, 15 reps.'],['Équilibre sur une jambe','1 min par jambe, pied stable.']],60,15)),blk('Finisher sans impact',Array.from({length:6},(_,i)=>[W('work','Squat thrusts',30,'Sans saut : mains au sol, jambes en arrière puis retour. Rythme soutenu.','Finisher '+(i+1)+'/6'),W('rest','Récup',30,'Respire, secoue les bras.','Finisher')]).flat()),CD()]},
+{id:'c10',title:'Express 30 min',tags:['Sac','Sans impact'],goal:'Une séance courte et efficace pour les jours chargés.',tips:'Court mais propre : pas de round bâclé.',blocks:[blk('Échauffement',[W('warm','Corde à sauter souple',180,'Rebonds très ras du sol, pas chassés en alternance si les tibias tirent.'),W('warm','Mobilité',120,'Chevilles, hanches, épaules.')]),blk('Shadow',RP('Shadow',[['Shadow technique','Jab, 1-2, esquives. Reste léger.'],['Shadow rythme','Monte à 70 %, combos de 3 coups.']],180,45)),blk('Sac',RP('Sac',[['Jab & 1-2','Mesure la distance, sors après chaque série.'],['Combos de 3','1-2-3 et 1-2-5 avec pivot.'],['20 s à fond / 10 s','Alterne intensité et récupération.'],['Final','Rythme soutenu, garde propre.']],180,45)),blk('Retour au calme',[W('cool','Étirements',180,'Mollets, tibias, hanches, épaules.')])]},
+{id:'c11',title:'Récupération active',tags:['Tapis','Sans impact'],goal:'Le lendemain d’un gros sparring : mobilité, shadow léger et étirements.',tips:'Ici, la règle est de ne pas se fatiguer. Reste à 40 % maximum.',blocks:[blk('Mobilité',[W('warm','Marche douce',300,'Sur le tapis (4 à 5 km/h, pente 0) ou en marchant dans la salle.'),W('warm','Corde très douce',180,'Rebonds minuscules et lents, 40 % d’effort. Arrête si les tibias tirent.'),W('warm','Mobilité',360,'Chevilles, hanches, colonne, épaules : mouvements lents et amples.')]),blk('Shadow léger',RP('Shadow',[['Shadow léger','40 % : jab et 1-2, respire calmement.'],['Technique lente','Esquives au ralenti, pivots propres.'],['Déplacements','Pas chassés, garde relâchée.']],120,30)),blk('Retour au calme',[W('cool','Gainage doux',180,'Planche sur les genoux ou les avant-bras, 3 × 30 s en respirant.'),W('cool','Étirements longs',480,'Mollets, tibias, quadriceps, ischios, hanches, épaules : 30 s par zone, sans forcer.')])]},
+{id:'c1b',title:'Cardio & déplacements (tapis en pente)',tags:['Tapis','Sans course ni saut'],goal:'La séance Cardio & déplacements, avec le tapis en marche rapide en pente à la place des sprints.',tips:'Mêmes objectifs que la version d’origine, avec moins de chocs que les sprints.',blocks:[WU(),CAT[0].blocks[1],blk('Shadow cardio & corde',[CAT[0].blocks[2].s[0],CAT[0].blocks[2].s[1],CAT[0].blocks[2].s[2],CAT[0].blocks[2].s[3]]),blk('Tapis de course',[W('warm','Tapis : mise en route',180,'Marche active 4,5 à 5,5 km/h, pente 2 à 3 %.')].concat(HI(9),[W('cool','Tapis : retour au calme',180,'Marche lente, pente 0 %.')])),CD()]}
+);
+CAT.forEach(c=>{c.tags=c.tags.filter(t=>!t.startsWith('Sans'));if(!c.tags.includes('Corde à sauter'))c.tags.unshift('Corde à sauter')});
+const sum=a=>a.reduce((s,x)=>s+x.secs,0);
+const catMin=c=>Math.round((10+sum(c.blocks.flatMap(b=>b.s)))/60);
+const catPh=c=>[W('prep','Prépare-toi',10,c.title)].concat(c.blocks.flatMap(b=>b.s.map(s=>({...s,lab:s.lab||b.n}))));
+function blkLines(b){
+  const m=new Map();
+  b.s.forEach(s=>{if(s.name==='Repos')return;const e=m.get(s.name);if(e)e.n++;else m.set(s.name,{n:1,s})});
+  return [...m.values()].map(e=>'<div class="blk"><div class="row"><b>'+esc(e.s.name)+(e.n>1?' × '+e.n:'')+'</b><span class="mu">'+fmt(e.s.secs)+'</span></div><div class="mu">'+esc(e.s.cue)+'</div></div>').join('');
+}
+function vCat(){
+  const c=CAT.find(x=>x.id===cs);
+  if(!c)return CAT.map(c=>'<div class="card" data-a="cat" data-id="'+c.id+'"><div class="row"><b>'+esc(c.title)+'</b><span class="rpe">≈ '+catMin(c)+' min</span></div><div class="mu" style="font-size:14px">'+c.tags.join(' · ')+'</div><p class="mu">'+esc(c.goal)+'</p></div>').join('');
+  return '<button class="x" data-a="catBack" style="font-size:15px;margin:8px 0">‹ Catalogue</button><div class="card"><b>'+esc(c.title)+'</b><p class="mu">'+esc(c.goal)+'</p><p class="mu">≈ '+catMin(c)+' min · '+c.tags.join(' · ')+'</p>'
+   +c.blocks.map(b=>'<div class="lbl" style="margin-top:14px"><b>'+esc(b.n)+'</b> · '+Math.round(sum(b.s)/60)+' min</div>'+blkLines(b)).join('')
+   +'<button class="btn" data-a="runCat" data-id="'+c.id+'">Lancer le timer</button><p class="mu" style="font-size:14px">💡 '+esc(c.tips)+'</p></div>';
+}
+function wchart(w){
+  const a=w.slice(-12);if(a.length<2)return '';
+  const vs=a.map(x=>x.v),lo=Math.min(...vs)-.5,hi=Math.max(...vs)+.5;
+  const pts=a.map((x,i)=>[8+i*(304/(a.length-1)),68-(x.v-lo)/(hi-lo)*60]);
+  return '<svg viewBox="0 0 320 76" width="100%" height="76"><polyline fill="none" style="stroke:var(--ac)" stroke-width="2.5" points="'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')+'"/>'+pts.map(p=>'<circle r="3.5" style="fill:var(--ac)" cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'"/>').join('')+'</svg>';
+}
+function vBody(){
+  const b=S.body,w=b.w,cur=w[w.length-1],hm=b.h/100,bmi=cur?(cur.v/(hm*hm)).toFixed(1):'–';
+  const diff=w.length>1?cur.v-w[0].v:0;
+  return '<h2>Corps</h2><div class="card"><div class="grid" style="margin:0 0 8px">'
+   +'<div class="stat"><b>'+(cur?cur.v:'–')+' kg</b><span class="mu">poids actuel'+(w.length>1?' ('+(diff>0?'+':'')+diff.toFixed(1)+' kg depuis le début)':'')+'</span></div>'
+   +'<div class="stat"><b>'+bmi+'</b><span class="mu">IMC</span></div></div>'
+   +wchart(w)
+   +'<div class="row" style="margin:8px 0"><span>Taille</span><div class="step"><button data-a="bh" data-s="-1">−</button><b>'+b.h+' cm</b><button data-a="bh" data-s="1">+</button></div></div>'
+   +'<div class="lbl">Nouvelle pesée (kg)</div><div class="row"><input type="number" inputmode="decimal" step="0.1" data-w="1" placeholder="'+(cur?cur.v:'')+'" value="'+esc(WI)+'" style="flex:1;min-width:0;width:auto">'
+   +'<button class="btn" style="width:auto;margin:0;padding:11px 18px" data-a="addW">Ajouter</button></div>'
+   +'<div class="mu" style="font-size:13px;margin-top:8px">Dernières pesées : '+w.slice(-4).reverse().map(x=>dfmt(x.d)+' · '+x.v+' kg').join(' — ')+'</div></div>';
+}
+function render(){
+  $('#app').innerHTML=({home:vHome,train:vTrain,log:vLog,prog:vProg})[tab]();
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+}
+
+/* ---------- Actions ---------- */
+const draft=()=>({date:day(new Date()),type:'club',title:'',min:60,rpe:7,rounds:'',notes:''});
+function saveLog(){
+  if(!D)return;
+  S.logs.push({id:Date.now()+'',date:D.date||day(new Date()),type:D.type,title:D.title||'',min:Math.max(1,Math.round(+D.min)||1),rpe:D.rpe,rounds:+D.rounds||0,notes:(D.notes||'').trim()});
+  save();D=null;
+}
+const A={
+  tab(d){tab=d.t;msg='';render();window.scrollTo(0,0)},
+  goTrain(){tab='train';mode='perso';render();window.scrollTo(0,0)},
+  mode(d){mode=d.v;cs=null;render()},
+  newLog(){tab='log';D=draft();render();window.scrollTo(0,0)},
+  set(d){const o=d.o==='D'?D:S[d.o];if(!o)return;o[d.k]=d.n?+d.v:d.v;if(d.o!=='D'){save();plan=null}render()},
+  st(d){const k=d.k,l=LIM[k];S.cfg[k]=Math.min(l[1],Math.max(l[0],S.cfg[k]+l[2]*d.s));save();render()},
+  preset(d){Object.assign(S.cfg,PRE[d.v]);save();render()},
+  gen(){plan=gen();render()},
+  run(){if(plan)startTimer(planPh(plan),{plan})},
+  runFree(){startTimer(freePh(),{})},
+  saveLog(){saveLog();tab='log';render()},
+  cancelLog(){D=null;render()},
+  del(d){
+    if(delArm===d.id){S.logs=S.logs.filter(l=>l.id!==d.id);delArm=null;save()}
+    else{delArm=d.id;setTimeout(()=>{if(delArm===d.id){delArm=null;render()}},3000)}
+    render();
+  },
+  tpause(){if(!T.paused){T.rem=T.end-Date.now();T.paused=true}else{T.end=Date.now()+T.rem;T.paused=false}drawT()},
+  tskip(){next()},
+  tprev(){go(Math.max(0,T.i-1))},
+  tstop(){if(!T.cs){T.cs=true;drawT()}else finish(false)},
+  tsave(){saveLog();closeT();tab='home';render()},
+  tclose(){closeT()},
+  cat(d){cs=d.id;render();window.scrollTo(0,0)},
+  exp:doExport,cpy:doCopy,pst:doPaste,
+  catBack(){cs=null;render();window.scrollTo(0,0)},
+  runCat(d){const c=CAT.find(x=>x.id===d.id);if(c)startTimer(catPh(c),{cat:c})},
+  bh(d){S.body.h=Math.min(230,Math.max(120,S.body.h+ +d.s));save();render()},
+  addW(){
+    const v=parseFloat(String(WI).replace(',','.'));if(!(v>20&&v<300))return;
+    const d=day(new Date());S.body.w=S.body.w.filter(x=>x.d!==d);S.body.w.push({d,v:Math.round(v*10)/10});
+    S.body.w.sort((a,b)=>a.d.localeCompare(b.d));WI='';save();render();
+  }
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const f=A[b.dataset.a];if(f)f(b.dataset)});
+document.addEventListener('input',e=>{
+  if(e.target.dataset.w){WI=e.target.value;return}
+  const k=e.target.dataset.d;if(!k||!D)return;
+  D[k]=(e.target.type==='range'||k==='min')?+e.target.value:e.target.value;
+  if(k==='rpe')document.querySelectorAll('.rl').forEach(x=>x.textContent=rl(D.rpe));
+});
+
+document.addEventListener('change',e=>{
+  if(e.target.id==='imp'&&e.target.files[0]){const r=new FileReader();r.onload=()=>applyImport(r.result);r.readAsText(e.target.files[0]);e.target.value=''}
+});
+loadLocal();render();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
