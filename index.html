@@ -26,6 +26,7 @@ body::before{content:'';position:fixed;right:-120px;top:-140px;width:380px;heigh
 button{font:inherit;cursor:pointer}
 b,strong{font-weight:700}
 #app{max-width:520px;margin:0 auto;padding:16px 16px 110px;position:relative;z-index:1}
+.brand{display:flex;align-items:flex-end;gap:10px;margin-top:8px}.brand .lg{width:52px;height:52px;flex:none}.brand h1{margin:0 0 -4px}
 h1{font-family:var(--fh);font-style:italic;font-weight:800;font-size:40px;line-height:1;text-transform:uppercase;letter-spacing:.01em;margin:10px 0 4px}
 h2{font-family:var(--fh);font-style:italic;font-weight:800;font-size:20px;text-transform:uppercase;letter-spacing:.02em;color:var(--tx);margin:24px 0 6px}
 .mu{color:var(--mu)}p{margin:6px 0}
@@ -352,7 +353,7 @@ function item(l,del){
 function vHome(){
   const w=mon(day(new Date())),c=cnt(w),g=S.cfg.goal,last=sorted().slice(0,3);
   const C=2*Math.PI*34,fr=Math.min(1,c/g),ring='<svg class="ring" width="92" height="92" viewBox="0 0 84 84" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF3B4E"/><stop offset="1" stop-color="#FF7A45"/></linearGradient></defs><circle cx="42" cy="42" r="34" fill="none" stroke="#2E2E3A" stroke-width="9"/>'+(fr>0?'<circle cx="42" cy="42" r="34" fill="none" stroke="url(#rg)" stroke-width="9" stroke-linecap="round" stroke-dasharray="'+(C*fr).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 42 42)"/>':'')+'</svg>';
-  return '<h1>Corner</h1><p class="mu">'+new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+' · '+syncLabel()+'</p>'
+  return '<div class="brand"><svg class="lg" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="lgg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF3B4E"/><stop offset="1" stop-color="#FF7A45"/></linearGradient></defs><path d="M11 94V23Q11 11 23 11H94" fill="none" stroke="#F4F1EC" stroke-width="8" stroke-linecap="round"/><path d="M30 94V40Q30 30 40 30H94" fill="none" stroke="#F4F1EC" stroke-width="8" stroke-linecap="round" opacity=".55"/><circle cx="11" cy="11" r="11" fill="url(#lgg)"/></svg><h1>Corner</h1></div><p class="mu">'+new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+' · '+syncLabel()+'</p>'
    +'<div class="card wk">'+ring+'<div><div class="mu" style="font-size:14px">Cette semaine</div><div class="big">'+c+'<small>/'+g+'</small></div><div class="mu" style="font-size:14px">séances'+(c>g?' · objectif dépassé':'')+'</div></div></div>'
    +'<div class="card"><b>Pour aujourd’hui</b><p class="mu">'+adapt().note+'</p><button class="btn" data-a="goTrain">Générer ma séance</button></div>'
    +'<button class="btn ghost" data-a="newLog">+ Logger une séance de club</button>'
