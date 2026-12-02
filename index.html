@@ -353,12 +353,23 @@ function upd(){const e=$('#tc');if(e)e.textContent=fmt(Math.max(0,leftS()));cons
 function drawT(){
   const p=T.phases[T.i],nx=T.phases[T.i+1],o=$('#tm');
   o.style.background=COL[p.kind];
-  const up=!ACT(p.kind)&&nx&&ACT(nx.kind)?nx:null,cur=ACT(p.kind)?p:up;
-  o.innerHTML='<div class="tt"><span>'+(T.i+1)+' / '+T.phases.length+'</span><button data-a="tstop">'+(T.cs?'Confirmer ?':'Quitter')+'</button></div>'
-   +'<div><div class="tn">'+esc(p.name)+'</div><div class="tl">'+esc(up?'Prochain exercice':(p.lab||''))+'</div>'+(up?'<div class="tnx" style="margin-top:6px">'+esc(up.name)+'</div>':'')+'</div>'
-   +'<div id="tc" class="tc"></div><div class="tp"><i id="tpb"></i></div><div class="tq">'+esc(up?up.cue||'':p.cue||'')+(cur?'<div>'+howBtn(cur.name,cur.cue)+'</div>':'')+'</div>'
-   +'<div class="tx">'+(nx?'Ensuite : '+esc(nx.name)+' · '+fmt(nx.secs):'Dernière phase !')+'</div>'
-   +'<div class="tb"><button data-a="tprev">⏮</button><button data-a="tpause">'+(T.paused?'Reprendre':'Pause')+'</button><button data-a="tskip">⏭</button></div>';
+  const up=!ACT(p.kind)&&nx&&ACT(nx.kind)?nx:null,cur=ACT(p.kind)?p:up,nn=nx&&nx.kind==='trans'?T.phases[T.i+2]:nx;
+  const top='<div class="tt"><span>'+(T.i+1)+' / '+T.phases.length+'</span><button data-a="tstop">'+(T.cs?'Confirmer ?':'Quitter')+'</button></div>';
+  const ctl='<div class="tb"><button data-a="tprev" aria-label="Précédent">⏮</button><button data-a="tpause">'+(T.paused?'Reprendre':'Pause')+'</button><button data-a="tskip" aria-label="Suivant">⏭</button></div>';
+  if(up){
+    // Transition ou repos avant un exercice : uniquement ce qui sert à se préparer.
+    o.innerHTML=top
+     +'<div><div class="tl">'+esc(p.name)+' · ensuite</div><div class="tn" style="margin-top:8px">'+esc(up.name)+'</div></div>'
+     +'<div id="tc" class="tc"></div>'
+     +'<div>'+howBtn(up.name,up.cue)+'</div>'
+     +ctl;
+  }else{
+    o.innerHTML=top
+     +'<div><div class="tn">'+esc(p.name)+'</div><div class="tl">'+esc(p.lab||'')+'</div></div>'
+     +'<div id="tc" class="tc"></div><div class="tp"><i id="tpb"></i></div><div class="tq">'+esc(p.cue||'')+(cur?'<div>'+howBtn(cur.name,cur.cue)+'</div>':'')+'</div>'
+     +'<div class="tx">'+(nn?'Ensuite : '+esc(nn.name)+' · '+fmt(nn.secs):'Dernière phase !')+'</div>'
+     +ctl;
+  }
   upd();
 }
 function finish(done){
