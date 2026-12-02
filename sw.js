@@ -1,7 +1,8 @@
 // Corner : cache pour fonctionner hors ligne.
 // L'app se met à jour toute seule : elle est servie depuis le cache, puis rafraîchie en arrière-plan.
-const CACHE = 'corner-v1';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+// Seuls les fichiers de l'app (même origine) sont mis en cache : jamais les appels à Supabase.
+const CACHE = 'corner-v2';
+const FILES = ['./', './index.html', './manifest.webmanifest', './supabase.js', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
@@ -18,6 +19,7 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  if (new URL(e.request.url).origin !== self.location.origin) return;
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then(hit => {
       const net = fetch(e.request).then(r => {

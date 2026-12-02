@@ -45,7 +45,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--mu);
 .step{display:flex;align-items:center;gap:10px}
 .step button{width:38px;height:38px;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:20px}
 .step b{min-width:54px;text-align:center}
-input[type=date],input[type=number],textarea{width:100%;padding:11px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit}
+input[type=date],input[type=number],input[type=email],input[type=password],textarea{width:100%;padding:11px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit}
 input[type=range]{width:100%;accent-color:var(--ac)}
 .seg{display:flex;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:3px;margin:10px 0}
 .seg button{flex:1;padding:9px;border:0;border-radius:9px;background:none;color:var(--mu)}.seg button.on{background:var(--ac);color:#fff}
@@ -78,6 +78,7 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 <button data-a="tab" data-t="prog"><i>📈</i>Progrès</button>
 </nav>
 <div id="tm" hidden></div>
+<script src="supabase.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -100,8 +101,9 @@ let tab='home',mode='perso',plan=null,D=null,delArm=null,T=null,TI,AC,WI='',cs=n
 
 /* ---------- Persistance (localStorage) + sauvegarde ---------- */
 let msg='';
-function loadLocal(){try{const j=localStorage.getItem(LK);if(j)S=Object.assign(S,JSON.parse(j))}catch(e){}}
-function save(){S.updated=Date.now();try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){msg='Enregistrement impossible : stockage du navigateur plein ou bloqué.'}}
+function loadLocal(){try{const j=localStorage.getItem(LK);if(j)S=Object.assign(S,JSON.parse(j))}catch(e){}S.dl=S.dl||[];if(!S.ph)S.ph=JSON.stringify([S.cfg,S.gen,S.body.h])}
+function persist(){try{localStorage.setItem(LK,JSON.stringify(S));return true}catch(e){return false}}
+function save(){S.updated=Date.now();const ph=JSON.stringify([S.cfg,S.gen,S.body.h]);if(S.ph!==ph){S.ph=ph;S.pu=Date.now()}if(!persist())msg='Enregistrement impossible : stockage du navigateur plein ou bloqué.';clearTimeout(syncT);syncT=setTimeout(()=>sync(),1500)}
 const backup=()=>JSON.stringify({app:'corner',v:1,exported:new Date().toISOString(),data:S},null,1);
 function exported(m){S.lastExport=Date.now();save();msg=m;render()}
 async function doExport(){
@@ -120,6 +122,105 @@ function applyImport(t){
   render();
 }
 async function doPaste(){try{applyImport(await navigator.clipboard.readText())}catch(e){msg='Lecture du presse-papiers impossible : utilise l’import en fichier.';render()}}
+
+
+/* ---------- Synchronisation Supabase ---------- */
+const SB_URL='https://qrdakanrpdfwdqtdirom.supabase.co',SB_KEY='sb_publishable_Td6mg1a1zCbRPUvntCAS0A_Z9OIB4ZJ';
+let sb=null,user=null,syncing=false,syncAgain=false,syncErr=false,authMsg='',syncT;
+const soft=()=>{const t=(document.activeElement||{}).tagName||'';if(!/INPUT|TEXTAREA/.test(t))render()};
+const rowW=l=>({id:l.id,day:l.date,kind:l.type,title:l.title||'',minutes:l.min,rpe:l.rpe,rounds:l.rounds||0,notes:l.notes||'',deleted:false,updated_at:new Date(l.u||Date.now()).toISOString()});
+const stamp=l=>{if(!l.u)l.u=Date.now();return rowW(l)};
+const logR=r=>({id:r.id,date:r.day,type:r.kind,title:r.title,min:r.minutes,rpe:r.rpe,rounds:r.rounds,notes:r.notes,u:Date.parse(r.updated_at)});
+function syncLabel(){return !sb?'Synchro indisponible':!user?'Non connecté':syncing?'Synchronisation…':syncErr?'Synchro en attente (hors ligne ?)':'Synchronisé'}
+function initSb(){
+  try{
+    if(!window.supabase)return;
+    sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+    sb.auth.getSession().then(({data})=>{user=data&&data.session?data.session.user:null;soft();if(user)sync()});
+    sb.auth.onAuthStateChange((_e,ses)=>{user=ses?ses.user:null});
+    addEventListener('online',()=>sync());
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+  }catch(e){console.error(e)}
+}
+async function sync(manual){
+  if(!sb||!user)return;
+  if(syncing){syncAgain=true;return}
+  syncing=true;syncErr=false;if(manual)authMsg='';
+  try{
+    const uid=user.id;
+    if(S.uid&&S.uid!==uid)S={logs:[],cfg:S.cfg,gen:S.gen,body:{h:S.body.h,w:[]},updated:0,dl:[],ph:S.ph};
+    S.uid=uid;
+    const [w,b,p]=await Promise.all([sb.from('workouts').select('*'),sb.from('weigh_ins').select('*'),sb.from('profiles').select('*').maybeSingle()]);
+    const er=w.error||b.error||p.error;if(er)throw er;
+    // séances : la version la plus récente gagne, une suppression est prise en compte
+    const loc=new Map(S.logs.map(l=>[l.id,l])),tomb=new Map(S.dl.map(x=>[x.row.id,x])),up=[];
+    w.data.forEach(r=>{
+      const rt=Date.parse(r.updated_at),l=loc.get(r.id),tb=tomb.get(r.id);
+      if(r.deleted){if(l){if((l.u||0)<=rt)S.logs.splice(S.logs.indexOf(l),1);else up.push(stamp(l))}return}
+      if(tb){up.push(tb.row);return}
+      if(!l)S.logs.push(logR(r));
+      else if((l.u||0)<rt)Object.assign(l,logR(r));
+      else if((l.u||0)>rt)up.push(stamp(l));
+    });
+    const rid=new Set(w.data.map(r=>r.id));
+    S.logs.forEach(l=>{if(!rid.has(l.id))up.push(stamp(l))});
+    // pesées
+    const lw=new Map(S.body.w.map(x=>[x.d,x])),upB=[],rd=new Set();
+    b.data.forEach(r=>{
+      if(r.deleted)return;rd.add(r.day);
+      const rt=Date.parse(r.updated_at),x=lw.get(r.day);
+      if(!x)S.body.w.push({d:r.day,v:+r.kg,u:rt});
+      else if((x.u||0)<rt){x.v=+r.kg;x.u=rt}
+      else if((x.u||0)>rt)upB.push(x);
+    });
+    S.body.w.forEach(x=>{if(!rd.has(x.d))upB.push(x)});
+    S.body.w.sort((a,c)=>a.d.localeCompare(c.d));
+    // profil et réglages
+    let prof=null;const pr=p.data,pt=pr?Date.parse(pr.updated_at):0;
+    if(pr&&pt>(S.pu||0)){
+      const st=pr.settings||{};
+      if(st.cfg)S.cfg=Object.assign({},S.cfg,st.cfg);
+      if(st.gen)S.gen=Object.assign({},S.gen,st.gen);
+      if(pr.height_cm)S.body.h=pr.height_cm;
+      S.ph=JSON.stringify([S.cfg,S.gen,S.body.h]);S.pu=pt;
+    }else if(!pr||(S.pu||0)>pt){
+      prof={user_id:uid,height_cm:S.body.h,level:S.cfg.level,weekly_goal:S.cfg.goal,settings:{cfg:S.cfg,gen:S.gen},updated_at:new Date(S.pu||Date.now()).toISOString()};
+      S.pu=Date.parse(prof.updated_at);S.ph=JSON.stringify([S.cfg,S.gen,S.body.h]);
+    }
+    // envoi
+    const s1=up.map(r=>({...r,user_id:uid})),s2=upB.map(x=>{if(!x.u)x.u=Date.now();return{user_id:uid,day:x.d,kg:x.v,deleted:false,updated_at:new Date(x.u).toISOString()}});
+    if(s1.length){const {error}=await sb.from('workouts').upsert(s1,{onConflict:'user_id,id'});if(error)throw error}
+    if(s2.length){const {error}=await sb.from('weigh_ins').upsert(s2,{onConflict:'user_id,day'});if(error)throw error}
+    if(prof){const {error}=await sb.from('profiles').upsert(prof,{onConflict:'user_id'});if(error)throw error}
+    S.dl=[];S.lastSync=Date.now();persist();
+  }catch(e){syncErr=true;console.error(e)}
+  syncing=false;soft();
+  if(syncAgain){syncAgain=false;setTimeout(()=>sync(),300)}
+}
+async function doLogin(){
+  if(!sb)return;
+  const email=(($('#em')||{}).value||'').trim(),pw=($('#pw')||{}).value||'';
+  if(!email||!pw){authMsg='Saisis ton e-mail et ton mot de passe.';render();return}
+  authMsg='Connexion…';render();
+  try{
+    const {data,error}=await sb.auth.signInWithPassword({email,password:pw});
+    if(error){authMsg=/invalid/i.test(error.message)?'E-mail ou mot de passe incorrect.':'Connexion impossible : '+error.message;render();return}
+    user=data.user;authMsg='';render();await sync();
+  }catch(e){authMsg='Connexion impossible : vérifie ta connexion internet.';render()}
+}
+async function doLogout(){
+  try{if(user)await sync()}catch(e){}
+  try{await sb.auth.signOut()}catch(e){}
+  user=null;authMsg='';render();
+}
+function accountCard(){
+  let h='<h2>Compte</h2><div class="card">';
+  if(!sb)h+='<p class="mu" style="font-size:14px">La bibliothèque de synchronisation n’est pas chargée : l’app fonctionne en local uniquement.</p>';
+  else if(user)h+='<p>'+esc(user.email)+'</p><div class="mu" style="font-size:13px">'+syncLabel()+(S.lastSync?' · dernière synchro '+new Date(S.lastSync).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'')+'</div><button class="btn" data-a="sync">Synchroniser maintenant</button><button class="btn ghost" data-a="logout">Se déconnecter</button>';
+  else h+='<p class="mu" style="font-size:14px">Connecte-toi pour enregistrer tes données en ligne et les retrouver sur tous tes appareils.</p><div class="lbl">E-mail</div><input type="email" id="em" autocomplete="username"><div class="lbl">Mot de passe</div><input type="password" id="pw" autocomplete="current-password"><button class="btn" data-a="login">Se connecter</button>';
+  if(authMsg)h+='<p>'+esc(authMsg)+'</p>';
+  return h+'</div>';
+}
 
 /* ---------- Données & stats ---------- */
 const sorted=()=>[...S.logs].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
@@ -241,7 +342,7 @@ function vHome(){
   const w=mon(day(new Date())),c=cnt(w),g=S.cfg.goal,last=sorted().slice(0,3);
   let dots='';for(let i=0;i<g;i++)dots+='<div class="dot'+(i<c?' on':'')+'"></div>';
   if(c>g)dots+='<span class="mu">+'+(c-g)+'</span>';
-  return '<h1>Corner</h1><p class="mu">'+new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+'</p>'
+  return '<h1>Corner</h1><p class="mu">'+new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+' · '+syncLabel()+'</p>'
    +'<div class="card"><div class="row"><b>Cette semaine</b><span>'+c+' / '+g+' séances</span></div><div class="dots">'+dots+'</div></div>'
    +'<div class="card"><b>Pour aujourd’hui</b><p class="mu">'+adapt().note+'</p><button class="btn" data-a="goTrain">Générer ma séance</button></div>'
    +'<button class="btn ghost" data-a="newLog">+ Logger une séance de club</button>'
@@ -294,7 +395,7 @@ function vProg(){
    +ws.map((w,i)=>'<div class="bc"><span>'+(data[i]||'')+'</span><div class="bar" style="height:'+Math.round(data[i]/mx*90)+'px"></div><span>'+w.slice(8)+'/'+w.slice(5,7)+'</span></div>').join('')+'</div></div>'
    +vBody()+'<h2>Réglages</h2><div class="card"><div class="lbl">Niveau</div><div class="chips">'+Object.keys(LV).map(k=>chip('cfg','level',k,LV[k],S.cfg.level===k)).join('')+'</div>'
    +stp('goal','Objectif / semaine',v=>v)+'</div>'
-   +'<h2>Sauvegarde</h2><div class="card"><p class="mu" style="font-size:14px">Tes données sont enregistrées uniquement sur ce téléphone. Exporte-les de temps en temps : si tu vides les données du navigateur, elles sont perdues.</p><div class="mu" style="font-size:13px">'+(S.lastExport?'Dernier export : '+new Date(S.lastExport).toLocaleDateString('fr-FR'):'Jamais exporté')+'</div><button class="btn" data-a="exp">Exporter en fichier</button><button class="btn ghost" data-a="cpy">Copier dans le presse-papiers</button><button class="btn ghost" data-a="pst">Coller une sauvegarde</button><label class="btn ghost" style="text-align:center">Importer un fichier<input type="file" id="imp" accept=".json,application/json" hidden></label>'+(msg?'<p>'+esc(msg)+'</p>':'')+'</div>';
+   +accountCard()+'<h2>Sauvegarde</h2><div class="card"><p class="mu" style="font-size:14px">Tes données sont enregistrées uniquement sur ce téléphone. Exporte-les de temps en temps : si tu vides les données du navigateur, elles sont perdues.</p><div class="mu" style="font-size:13px">'+(S.lastExport?'Dernier export : '+new Date(S.lastExport).toLocaleDateString('fr-FR'):'Jamais exporté')+'</div><button class="btn" data-a="exp">Exporter en fichier</button><button class="btn ghost" data-a="cpy">Copier dans le presse-papiers</button><button class="btn ghost" data-a="pst">Coller une sauvegarde</button><label class="btn ghost" style="text-align:center">Importer un fichier<input type="file" id="imp" accept=".json,application/json" hidden></label>'+(msg?'<p>'+esc(msg)+'</p>':'')+'</div>';
 }
 /* ---------- Catalogue ---------- */
 const W=(kind,name,secs,cue,lab)=>({kind,name,secs,cue,lab:lab||''});
@@ -383,7 +484,7 @@ function render(){
 const draft=()=>({date:day(new Date()),type:'club',title:'',min:60,rpe:7,rounds:'',notes:''});
 function saveLog(){
   if(!D)return;
-  S.logs.push({id:Date.now()+'',date:D.date||day(new Date()),type:D.type,title:D.title||'',min:Math.max(1,Math.round(+D.min)||1),rpe:D.rpe,rounds:+D.rounds||0,notes:(D.notes||'').trim()});
+  S.logs.push({id:Date.now()+'',date:D.date||day(new Date()),type:D.type,title:D.title||'',min:Math.max(1,Math.round(+D.min)||1),rpe:D.rpe,rounds:+D.rounds||0,notes:(D.notes||'').trim(),u:Date.now()});
   save();D=null;
 }
 const A={
@@ -400,7 +501,7 @@ const A={
   saveLog(){saveLog();tab='log';render()},
   cancelLog(){D=null;render()},
   del(d){
-    if(delArm===d.id){S.logs=S.logs.filter(l=>l.id!==d.id);delArm=null;save()}
+    if(delArm===d.id){const l=S.logs.find(x=>x.id===d.id);if(l)S.dl.push({row:Object.assign(rowW(l),{deleted:true,updated_at:new Date().toISOString()})});S.logs=S.logs.filter(x=>x.id!==d.id);delArm=null;save()}
     else{delArm=d.id;setTimeout(()=>{if(delArm===d.id){delArm=null;render()}},3000)}
     render();
   },
@@ -411,13 +512,13 @@ const A={
   tsave(){saveLog();closeT();tab='home';render()},
   tclose(){closeT()},
   cat(d){cs=d.id;render();window.scrollTo(0,0)},
-  exp:doExport,cpy:doCopy,pst:doPaste,
+  exp:doExport,cpy:doCopy,pst:doPaste,login:doLogin,logout:doLogout,sync(){sync(true)},
   catBack(){cs=null;render();window.scrollTo(0,0)},
   runCat(d){const c=CAT.find(x=>x.id===d.id);if(c)startTimer(catPh(c),{cat:c})},
   bh(d){S.body.h=Math.min(230,Math.max(120,S.body.h+ +d.s));save();render()},
   addW(){
     const v=parseFloat(String(WI).replace(',','.'));if(!(v>20&&v<300))return;
-    const d=day(new Date());S.body.w=S.body.w.filter(x=>x.d!==d);S.body.w.push({d,v:Math.round(v*10)/10});
+    const d=day(new Date());S.body.w=S.body.w.filter(x=>x.d!==d);S.body.w.push({d,v:Math.round(v*10)/10,u:Date.now()});
     S.body.w.sort((a,b)=>a.d.localeCompare(b.d));WI='';save();render();
   }
 };
@@ -432,7 +533,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
   if(e.target.id==='imp'&&e.target.files[0]){const r=new FileReader();r.onload=()=>applyImport(r.result);r.readAsText(e.target.files[0]);e.target.value=''}
 });
-loadLocal();render();
+loadLocal();render();initSb();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>
