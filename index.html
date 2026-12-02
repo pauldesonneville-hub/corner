@@ -69,7 +69,7 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 #tm{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(16px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px));color:#fff;text-align:center;overflow:auto;transition:background .4s}
 #tm:not(.done){justify-content:flex-start;gap:14px}
 #tm .th{margin-top:3vh;min-height:118px;display:flex;flex-direction:column;justify-content:flex-end;width:100%}
-#tm .th .tl{min-height:1.4em}
+#tm .th .tl{min-height:1.4em;margin:0 0 6px;text-transform:uppercase;letter-spacing:.08em;font-size:14px;font-weight:700}
 #tm .tq{min-height:150px;display:flex;flex-direction:column;align-items:center;gap:8px}
 #tm .tx{min-height:1.4em}
 #tm:not(.done) .tb{margin-top:auto}
@@ -366,7 +366,7 @@ function drawT(){
   const name=up?up.name:p.name,sub=up?p.name+' · prochain exercice':(p.lab||''),txt=(up||p).cue||'';
   o.classList.remove('done');
   o.innerHTML=top
-   +'<div class="th"><div class="tn">'+esc(name)+'</div><div class="tl">'+esc(sub)+'</div></div>'
+   +'<div class="th"><div class="tl">'+esc(sub)+'</div><div class="tn">'+esc(name)+'</div></div>'
    +'<div id="tc" class="tc"></div><div class="tp"><i id="tpb"></i></div>'
    +'<div class="tq">'+(txt?'<div>'+esc(txt)+'</div>':'')+(cur?howBtn(cur.name,cur.cue):'')+'</div>'
    +'<div class="tx">'+(up?'':(nn?'Ensuite : '+esc(nn.name)+' · '+fmt(nn.secs):'Dernière phase !'))+'</div>'
