@@ -67,6 +67,12 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 #tabs svg{width:24px;height:24px}
 #tabs button.on svg{filter:drop-shadow(0 0 6px rgba(255,59,78,.7))}
 #tm{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(16px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px));color:#fff;text-align:center;overflow:auto;transition:background .4s}
+#tm:not(.done){justify-content:flex-start;gap:14px}
+#tm .th{margin-top:3vh;min-height:118px;display:flex;flex-direction:column;justify-content:flex-end;width:100%}
+#tm .th .tl{min-height:1.4em}
+#tm .tq{min-height:150px;display:flex;flex-direction:column;align-items:center;gap:8px}
+#tm .tx{min-height:1.4em}
+#tm:not(.done) .tb{margin-top:auto}
 #tm .tt{display:flex;justify-content:space-between;width:100%;align-items:center;opacity:.9}
 #tm .tt button{min-height:40px;background:rgba(255,255,255,.14);border:0;color:#fff;padding:8px 16px;border-radius:99px;font-weight:700}
 .tn{font-family:var(--fh);font-style:italic;font-weight:800;font-size:40px;line-height:1;text-transform:uppercase}.tl{font-size:18px;opacity:.85;margin-top:6px}
@@ -356,20 +362,15 @@ function drawT(){
   const up=!ACT(p.kind)&&nx&&ACT(nx.kind)?nx:null,cur=ACT(p.kind)?p:up,nn=nx&&nx.kind==='trans'?T.phases[T.i+2]:nx;
   const top='<div class="tt"><span>'+(T.i+1)+' / '+T.phases.length+'</span><button data-a="tstop">'+(T.cs?'Confirmer ?':'Quitter')+'</button></div>';
   const ctl='<div class="tb"><button data-a="tprev" aria-label="Précédent">⏮</button><button data-a="tpause">'+(T.paused?'Reprendre':'Pause')+'</button><button data-a="tskip" aria-label="Suivant">⏭</button></div>';
-  if(up){
-    // Transition ou repos avant un exercice : uniquement ce qui sert à se préparer.
-    o.innerHTML=top
-     +'<div><div class="tl">'+esc(p.name)+' · ensuite</div><div class="tn" style="margin-top:8px">'+esc(up.name)+'</div></div>'
-     +'<div id="tc" class="tc"></div>'
-     +'<div>'+howBtn(up.name,up.cue)+'</div>'
-     +ctl;
-  }else{
-    o.innerHTML=top
-     +'<div><div class="tn">'+esc(p.name)+'</div><div class="tl">'+esc(p.lab||'')+'</div></div>'
-     +'<div id="tc" class="tc"></div><div class="tp"><i id="tpb"></i></div><div class="tq">'+esc(p.cue||'')+(cur?'<div>'+howBtn(cur.name,cur.cue)+'</div>':'')+'</div>'
-     +'<div class="tx">'+(nn?'Ensuite : '+esc(nn.name)+' · '+fmt(nn.secs):'Dernière phase !')+'</div>'
-     +ctl;
-  }
+  // Même grille pour tous les écrans : titre, chrono, barre, consigne, suivant, commandes.
+  const name=up?up.name:p.name,sub=up?p.name+' · prochain exercice':(p.lab||''),txt=(up||p).cue||'';
+  o.classList.remove('done');
+  o.innerHTML=top
+   +'<div class="th"><div class="tn">'+esc(name)+'</div><div class="tl">'+esc(sub)+'</div></div>'
+   +'<div id="tc" class="tc"></div><div class="tp"><i id="tpb"></i></div>'
+   +'<div class="tq">'+(txt?'<div>'+esc(txt)+'</div>':'')+(cur?howBtn(cur.name,cur.cue):'')+'</div>'
+   +'<div class="tx">'+(up?'':(nn?'Ensuite : '+esc(nn.name)+' · '+fmt(nn.secs):'Dernière phase !'))+'</div>'
+   +ctl;
   upd();
 }
 function finish(done){
@@ -380,7 +381,7 @@ function finish(done){
   const m=T.meta,c=S.cfg,min=Math.round(secs/60);
   if(min<1){closeT();return}
   D={date:day(new Date()),type:m.plan||m.cat?'app':'free',title:m.plan?m.plan.title:m.cat?m.cat.title:c.rounds+' × '+fmt(c.work),min,rpe:7,rounds,notes:''};
-  const o=$('#tm');o.style.background='radial-gradient(circle at 80% 0%,#4A1420,#0E0E14 65%)';
+  const o=$('#tm');o.classList.add('done');o.style.background='radial-gradient(circle at 80% 0%,#4A1420,#0E0E14 65%)';
   o.innerHTML='<div></div><div><div class="tn">'+(done?'Séance terminée':'Séance arrêtée')+'</div><div class="tl">'+min+' min'+(rounds?' · '+rounds+' rounds':'')+'</div></div>'
    +'<div class="fin"><div class="lbl" style="color:#ccc">Intensité ressentie : <b class="rl">'+rl(7)+'</b></div><input type="range" min="1" max="10" value="7" data-d="rpe">'
    +'<div class="lbl" style="color:#ccc">Commentaire (facultatif)</div><textarea rows="3" data-d="notes" placeholder="Ressenti, douleurs, points à travailler…"></textarea>'
