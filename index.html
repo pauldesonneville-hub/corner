@@ -78,6 +78,15 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 .tb button{flex:1;min-height:60px;padding:16px;border-radius:18px;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:18px;font-weight:700}
 .tb button:nth-child(2){background:#fff;color:#111}
 #tm .fin{width:100%;max-width:420px}
+#tm .fin textarea{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:#fff;margin-bottom:4px}
+.hb{display:inline-block;margin-top:6px;min-height:34px;padding:6px 12px;border-radius:99px;border:1px solid var(--bd);background:var(--card2);color:var(--tx);font-size:13px;font-weight:700}
+#tm .hb{background:rgba(255,255,255,.16);border:0;color:#fff;min-height:40px;padding:8px 16px;font-size:15px}
+#hm{position:fixed;inset:0;z-index:70;background:rgba(5,5,10,.7);display:flex;align-items:flex-end;justify-content:center}
+.mdc{width:100%;max-width:520px;max-height:82vh;overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:24px 24px 0 0;padding:20px 20px calc(24px + env(safe-area-inset-bottom,0px));color:var(--tx)}
+.mdt{font-family:var(--fh);font-style:italic;font-weight:800;font-size:26px;text-transform:uppercase}
+.mdx{width:44px;height:44px;border-radius:50%;border:1px solid var(--bd);background:var(--card2);color:var(--tx);font-size:18px;flex:none}
+.mdc ol,.mdc ul{margin:4px 0 8px;padding-left:22px}.mdc li{margin:6px 0;line-height:1.45}
+.tnx{font-family:var(--fh);font-style:italic;font-weight:800;font-size:30px;text-transform:uppercase;line-height:1.05}
 #tm .fin .btn{background:var(--grad);color:var(--on)}#tm .fin .btn.ghost{background:none;color:#fff;border-color:rgba(255,255,255,.35);box-shadow:none}
 </style>
 </head>
@@ -90,6 +99,7 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 <button data-a="tab" data-t="prog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Progrès</button>
 </nav>
 <div id="tm" hidden></div>
+<div id="hm" hidden></div>
 <script src="supabase.js"></script>
 <script>
 const $=s=>document.querySelector(s);
@@ -106,7 +116,7 @@ inter:['1-2-3-2','1-2-5-2','1-1-2-3','1-2-3-6-3','2-3-esquive-2-3','1-2-roulade-
 av:['1-2-3-2-esquive-2-3','1-1-2-5-2-3','1-2-3-6-3-2','1-2-esquive-2-3-2','1-6-3-2-roulade-3-2','1-2-5-2-esquive-2-3-2','2-3-6-3-2-1']};
 const LIM={rounds:[1,30,1],work:[10,600,15],rest:[0,300,5],goal:[1,7,1]};
 const PRE={b6:{rounds:6,work:180,rest:60},a3:{rounds:3,work:120,rest:60},c12:{rounds:12,work:180,rest:60},tab:{rounds:8,work:20,rest:10}};
-const COL={prep:'radial-gradient(circle at 80% 0%,#3A2A55,#14141C 70%)',warm:'linear-gradient(160deg,#C2541E,#5A2010)',work:'linear-gradient(160deg,#FF3B4E,#9E1024)',rest:'linear-gradient(160deg,#16695A,#0B2E2A)',cool:'linear-gradient(160deg,#2A5BA8,#101C3A)'};
+const COL={trans:'linear-gradient(160deg,#3A3A4C,#14141C)',prep:'radial-gradient(circle at 80% 0%,#3A2A55,#14141C 70%)',warm:'linear-gradient(160deg,#C2541E,#5A2010)',work:'linear-gradient(160deg,#FF3B4E,#9E1024)',rest:'linear-gradient(160deg,#16695A,#0B2E2A)',cool:'linear-gradient(160deg,#2A5BA8,#101C3A)'};
 const LK='corner-v1';
 let S={logs:[],cfg:{level:'inter',goal:3,rounds:6,work:180,rest:60},gen:{dur:30,focus:'mix',eq:'sac'},body:{h:190,w:[{d:'2026-11-29',v:79}]},updated:0};
 let tab='home',mode='perso',plan=null,D=null,delArm=null,T=null,TI,AC,WI='',cs=null;
@@ -293,18 +303,40 @@ function freePh(){
 function ac(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}return AC}
 function beep(f,d,v,at){const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+(at||0);
   o.frequency.value=f;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(v||.3,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.start(t);o.stop(t+d)}
-function cue(k){
-  if(k==='work'||k==='warm'){beep(880,.9,.35);beep(1320,.9,.15)}
-  else if(k==='rest'||k==='cool'){beep(520,.35);beep(520,.35,.3,.45)}
-  else beep(700,.15);
-  try{navigator.vibrate&&navigator.vibrate(k==='work'?[300]:[150,80,150])}catch(e){}
+const ACT=k=>k==='work'||k==='warm'||k==='cool';
+// Début d'exercice : trois coups de cloche aigus. Fin d'exercice : deux tons descendants, plus longs.
+function sStart(at){at=at||0;[0,.22,.44].forEach(d=>{beep(1320,.5,.5,at+d);beep(2640,.35,.12,at+d)});try{navigator.vibrate&&navigator.vibrate([200,80,200,80,200])}catch(e){}}
+function sEnd(at){at=at||0;beep(880,.45,.55,at);beep(523,.9,.55,at+.4);try{navigator.vibrate&&navigator.vibrate([500])}catch(e){}}
+function cue(prev,k){
+  const a=prev&&ACT(prev.kind),b=ACT(k);
+  if(a&&b){sEnd();sStart(1.2)}else if(a)sEnd();else if(b)sStart();else beep(700,.15,.4);
+}
+// iOS : une piste audio silencieuse en boucle fait passer le son en mode lecture (il sort même si le téléphone est en silencieux) et garde l'audio actif.
+let KA=null;
+function keepAudio(on){
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  try{
+    if(on){if(!KA){const n=8000,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+      w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+      KA=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));KA.loop=true;KA.setAttribute('playsinline','')}
+      KA.play().catch(()=>{})}
+    else if(KA)KA.pause();
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&T&&!T.fin){ac();keepAudio(true)}});
+// Transition entre deux exercices enchaînés sans repos, le temps de changer de position ou de matériel.
+function withTrans(ph){
+  const t=S.cfg.trans==null?10:+S.cfg.trans;if(!t)return ph;
+  const o=[];ph.forEach((p,i)=>{o.push(p);const n=ph[i+1];
+    if(n&&ACT(p.kind)&&ACT(n.kind))o.push({kind:'trans',name:'Transition',lab:'',secs:t,cue:'Mets-toi en place pour l’exercice suivant.'})});
+  return o;
 }
 function startTimer(ph,meta){
-  ac();T={phases:ph,meta,paused:false,last:-1,cs:false};
+  ac();keepAudio(true);if(meta.plan||meta.cat)ph=withTrans(ph);T={phases:ph,meta,paused:false,last:-1,cs:false};
   $('#tm').hidden=false;go(0);clearInterval(TI);TI=setInterval(tick,200);
   try{navigator.wakeLock.request('screen').then(w=>{if(T)T.wl=w}).catch(()=>{})}catch(e){}
 }
-function go(i){T.i=i;T.cs=false;const p=T.phases[i];T.end=Date.now()+p.secs*1000;T.last=-1;cue(p.kind);drawT()}
+function go(i,silent){const prev=T.i==null?null:T.phases[T.i];T.i=i;T.cs=false;const p=T.phases[i];T.end=Date.now()+p.secs*1000;T.last=-1;if(!silent)cue(prev,p.kind);drawT()}
 function next(){if(T.i>=T.phases.length-1)finish(true);else go(T.i+1)}
 function leftS(){return Math.ceil((T.paused?T.rem:T.end-Date.now())/1000)}
 function tick(){
@@ -312,23 +344,25 @@ function tick(){
   const left=leftS(),p=T.phases[T.i];
   if(left<=0){next();return}
   if(left!==T.last){T.last=left;
-    if(p.kind==='work'&&left===10&&p.secs>20){beep(1000,.12);beep(1000,.12,.3,.2)}
-    else if(left<=3)beep(700,.12)}
+    const nx=T.phases[T.i+1];
+    if(ACT(p.kind)&&left===10&&p.secs>20){beep(1000,.12,.45);beep(1000,.12,.45,.2)}
+    else if(left<=3&&!ACT(p.kind)&&nx&&ACT(nx.kind))beep(760,.12,.5)}
   upd();
 }
 function upd(){const e=$('#tc');if(e)e.textContent=fmt(Math.max(0,leftS()));const b=$('#tpb');if(b&&T){const p=T.phases[T.i];b.style.width=Math.min(100,Math.max(0,(1-leftS()/p.secs)*100))+'%'}}
 function drawT(){
   const p=T.phases[T.i],nx=T.phases[T.i+1],o=$('#tm');
   o.style.background=COL[p.kind];
+  const up=!ACT(p.kind)&&nx&&ACT(nx.kind)?nx:null,cur=ACT(p.kind)?p:up;
   o.innerHTML='<div class="tt"><span>'+(T.i+1)+' / '+T.phases.length+'</span><button data-a="tstop">'+(T.cs?'Confirmer ?':'Quitter')+'</button></div>'
-   +'<div><div class="tn">'+esc(p.name)+'</div><div class="tl">'+esc(p.lab||'')+'</div></div>'
-   +'<div id="tc" class="tc"></div><div class="tp"><i id="tpb"></i></div><div class="tq">'+esc(p.cue||'')+'</div>'
+   +'<div><div class="tn">'+esc(p.name)+'</div><div class="tl">'+esc(up?'Prochain exercice':(p.lab||''))+'</div>'+(up?'<div class="tnx" style="margin-top:6px">'+esc(up.name)+'</div>':'')+'</div>'
+   +'<div id="tc" class="tc"></div><div class="tp"><i id="tpb"></i></div><div class="tq">'+esc(up?up.cue||'':p.cue||'')+(cur?'<div>'+howBtn(cur.name,cur.cue)+'</div>':'')+'</div>'
    +'<div class="tx">'+(nx?'Ensuite : '+esc(nx.name)+' · '+fmt(nx.secs):'Dernière phase !')+'</div>'
    +'<div class="tb"><button data-a="tprev">⏮</button><button data-a="tpause">'+(T.paused?'Reprendre':'Pause')+'</button><button data-a="tskip">⏭</button></div>';
   upd();
 }
 function finish(done){
-  clearInterval(TI);T.fin=true;try{T.wl&&T.wl.release()}catch(e){}
+  clearInterval(TI);T.fin=true;keepAudio(false);sEnd();try{T.wl&&T.wl.release()}catch(e){}
   let secs=0,rounds=0;const n=done?T.phases.length:T.i;
   for(let i=0;i<n;i++){secs+=T.phases[i].secs;if(T.phases[i].kind==='work'&&!T.meta.cat)rounds++}
   if(!done)secs+=T.phases[T.i].secs-Math.max(0,leftS());
@@ -338,9 +372,63 @@ function finish(done){
   const o=$('#tm');o.style.background='radial-gradient(circle at 80% 0%,#4A1420,#0E0E14 65%)';
   o.innerHTML='<div></div><div><div class="tn">'+(done?'Séance terminée':'Séance arrêtée')+'</div><div class="tl">'+min+' min'+(rounds?' · '+rounds+' rounds':'')+'</div></div>'
    +'<div class="fin"><div class="lbl" style="color:#ccc">Intensité ressentie : <b class="rl">'+rl(7)+'</b></div><input type="range" min="1" max="10" value="7" data-d="rpe">'
+   +'<div class="lbl" style="color:#ccc">Commentaire (facultatif)</div><textarea rows="3" data-d="notes" placeholder="Ressenti, douleurs, points à travailler…"></textarea>'
    +'<button class="btn" data-a="tsave">Enregistrer dans le journal</button><button class="btn ghost" data-a="tclose">Ne pas enregistrer</button></div>';
 }
-function closeT(){clearInterval(TI);try{T&&T.wl&&T.wl.release()}catch(e){}T=null;D=null;$('#tm').hidden=true}
+function closeT(){clearInterval(TI);keepAudio(false);try{T&&T.wl&&T.wl.release()}catch(e){}T=null;D=null;$('#tm').hidden=true}
+
+/* ---------- Consignes d'exécution ---------- */
+// Chaque entrée : motif reconnu dans le nom de l'exercice, titre, étapes, erreurs fréquentes. L'ordre compte : le premier motif qui correspond gagne.
+const HOW=[
+[/corde/i,'Corde à sauter',['Tiens les poignées près des hanches, coudes au corps : ce sont les poignets qui font tourner la corde, pas les épaules.','Saute juste assez pour laisser passer la corde (2 à 3 cm), sur l’avant du pied, genoux souples.','Respire calmement et garde le regard droit devant.','Pour le jeu de jambes boxe : alterne petits transferts gauche/droite et pas de course légers.'],['Sauter trop haut : ça fatigue les mollets et charge les tibias.','Atterrir sur les talons ou genoux tendus.','Si les tibias tirent : passe 30 s en pas chassés au sol, puis reprends.']],
+[/tapis.*(mont|fraction)|^mont[ée]e$/i,'Marche rapide en pente',['Règle la pente (8 à 12 %) et la vitesse (5,5 à 6,5 km/h) avant le début de l’effort.','Marche à grands pas, buste légèrement penché vers l’avant, bras qui balancent.','Ne te tiens pas aux barres : tu perdrais la moitié de l’effort.','Pendant la récup, redescends la pente à 1 ou 2 % et ralentis à 4,5 km/h.'],['S’accrocher à la console.','Monter la vitesse au point de devoir courir : garde une marche.']],
+[/tapis|^r[ée]cup$|mise en route/i,'Tapis de course',['Démarre doucement, puis règle la vitesse indiquée dans la consigne.','Garde une foulée courte et souple, regard devant toi.','Pour changer de vitesse, utilise les boutons sans t’arrêter.'],['Courir trop près de l’avant du tapis.','Changer brutalement de vitesse sans t’y préparer.']],
+[/^acc[ée]l[ée]ration$/i,'Accélération sur tapis',['Monte la vitesse en quelques secondes jusqu’à l’allure indiquée.','Raccourcis la foulée et accélère la cadence plutôt que d’allonger le pas.','Bras actifs, épaules relâchées.'],['Partir trop vite dès la première répétition.','Taper fort du talon : reste léger sur l’avant du pied.']],
+[/trot lent/i,'Trot lent',['Redescends à 5,5 à 7 km/h.','Respire profondément, relâche les épaules et les mains.'],['S’arrêter complètement : garde un petit mouvement.']],
+[/d[ée]placements/i,'Déplacements de boxe',['Garde haute, pieds écartés de la largeur des épaules, pied avant légèrement tourné vers l’intérieur.','Pour avancer : le pied avant part en premier, le pied arrière suit. Pour reculer : l’inverse.','Pas chassés : le pied du côté où tu vas part en premier.','Reste léger sur l’avant des pieds, genoux un peu fléchis.'],['Croiser les pieds.','Sautiller sur place sans raison : chaque pas a un but.','Laisser tomber les mains.']],
+[/mobili/i,'Mobilité',['Rotations d’épaules lentes vers l’avant puis vers l’arrière.','Cercles de hanches et de chevilles, dans les deux sens.','Rotations du buste, bras relâchés.','Si gainage prévu : planche avant 45 s, corps aligné.'],['Aller trop vite : le but est de chauffer les articulations, pas de se fatiguer.']],
+[/pike/i,'Pike push-ups',['Mains au sol écartées de la largeur des épaules, hanches hautes : ton corps forme un V inversé.','Fléchis les coudes pour amener le sommet de la tête vers le sol, entre tes mains.','Pousse pour remonter.'],['Laisser les hanches redescendre (ça devient une pompe classique).','Écarter les coudes à 90° du corps.']],
+[/pompe/i,'Pompes',['Mains un peu plus larges que les épaules, corps aligné de la tête aux talons.','Descends en contrôlant, coudes à environ 45° du corps, jusqu’à frôler le sol.','Pousse pour remonter, abdos et fessiers serrés.','Trop dur : pose les genoux au sol.'],['Creuser le bas du dos.','Faire des demi-mouvements.']],
+[/lat[ée]ral/i,'Gainage latéral',['Sur le côté, appui sur l’avant-bras (coude sous l’épaule) et le bord du pied.','Monte le bassin pour aligner épaules, hanches et pieds.','Tiens sans laisser le bassin descendre.'],['Laisser la hanche s’affaisser.','Avancer les épaules.']],
+[/planche dynamique|gainage dynamique|shoulder/i,'Planche dynamique',['En planche bras tendus, mains sous les épaules.','Touche l’épaule opposée avec une main, puis l’autre, en alternant.','Écarte un peu les pieds pour plus de stabilité : le bassin ne doit pas bouger.'],['Balancer les hanches à chaque touche.','Aller trop vite.']],
+[/planche|gainage/i,'Planche',['Sur les avant-bras, coudes sous les épaules.','Corps aligné de la tête aux talons, abdos et fessiers serrés.','Respire normalement pendant toute la tenue.','Trop dur : pose les genoux au sol.'],['Monter les fesses ou creuser le dos.','Retenir sa respiration.']],
+[/squat thrust|finisher|explosivit/i,'Squat thrusts (sans saut)',['Debout, accroupis-toi et pose les mains au sol devant toi.','Recule les deux pieds pour arriver en position de planche.','Ramène les pieds vers les mains, puis redresse-toi.','Garde un rythme soutenu mais contrôlé : pas de saut, pour ménager les tibias.'],['Laisser le dos s’affaisser en position de planche.','Atterrir lourdement.']],
+[/squat contre mur/i,'Squat contre le mur',['Dos plaqué au mur, descends jusqu’à ce que les cuisses soient parallèles au sol.','Genoux au-dessus des chevilles, pas plus loin que les orteils.','Tiens la position en respirant.'],['Poser les mains sur les cuisses.','Descendre trop haut ou trop bas.']],
+[/squat/i,'Squats',['Pieds largeur d’épaules, pointes légèrement ouvertes.','Descends en poussant les fesses vers l’arrière, comme pour t’asseoir.','Genoux dans l’axe des pieds, dos droit, talons au sol.','Remonte en poussant dans le sol.'],['Genoux qui rentrent vers l’intérieur.','Décoller les talons.']],
+[/fente/i,'Fentes alternées',['Fais un grand pas en avant et descends jusqu’à ce que le genou arrière frôle le sol.','Buste droit, genou avant au-dessus de la cheville.','Pousse sur le pied avant pour revenir, puis change de jambe.'],['Genou avant qui dépasse largement les orteils.','Pencher le buste en avant.']],
+[/relev[ée]s de pointes/i,'Relevés de pointes (tibias)',['Dos au mur, talons à 20-30 cm du mur.','Garde les talons au sol et relève le bout des pieds le plus haut possible.','Redescends lentement. 15 à 20 répétitions.','Cet exercice renforce le muscle à l’avant du tibia : utile contre tes douleurs.'],['Aller trop vite : le contrôle compte plus que le nombre.']],
+[/mollet|pointes/i,'Montées sur pointes (mollets)',['Debout, au bord d’une marche si possible, talons dans le vide.','Monte sur la pointe des pieds le plus haut possible.','Redescends lentement en 3 secondes, talons un peu sous le niveau de la marche.'],['Rebondir en bas du mouvement.','Plier les genoux.']],
+[/[ée]quilibre/i,'Équilibre sur une jambe',['Tiens debout sur un pied, genou légèrement fléchi.','Regarde un point fixe devant toi.','Plus dur : ferme les yeux ou bouge lentement les bras.'],['Bloquer le genou en extension.']],
+[/superman/i,'Superman',['Allongé sur le ventre, bras tendus devant toi.','Décolle en même temps bras, buste et jambes de quelques centimètres.','Tiens 2 secondes, serre les fessiers et le dos, puis redescends.'],['Lever la tête vers le plafond : regarde le sol.','Monter trop haut en cassant le bas du dos.']],
+[/puissance|explosive/i,'Frappe en puissance',['Ancre bien les pieds avant chaque série.','La puissance vient des jambes et des hanches : pousse le sol, tourne le bassin.','Expire fort à chaque coup.','Prends 2 à 3 secondes de récupération entre les séries.'],['Sacrifier la technique pour frapper plus fort.','Bloquer la respiration.']],
+[/slip/i,'Esquive rotative (slip)',['Depuis ta garde, tourne légèrement les épaules et le buste pour sortir la tête de la ligne du coup (5 à 10 cm suffisent).','Fléchis un peu le genou du côté où tu esquives.','Garde les yeux sur l’adversaire et les mains au visage.','Remise tout de suite : direct ou crochet court, du côté où tu as esquivé.'],['Se pencher en cassant le dos.','Esquiver trop large : tu perds ta position pour contrer.','Baisser les yeux.']],
+[/duck|weave|flexion|esquive cass/i,'Esquive cassée (duck / weave)',['Fléchis les jambes pour descendre sous le coup, dos droit.','Pour le weave : décris un U, d’un côté à l’autre, en passant sous le crochet imaginaire.','Remonte en position de garde, prêt à frapper ou à pivoter.'],['Plier le dos au lieu des genoux.','Regarder le sol.','Descendre trop bas : tu perds ton équilibre.']],
+[/parade|blocage|d[ée]fense/i,'Défense : parades et blocages',['Parade : petite tape de la main arrière pour dévier le jab, sans aller chercher loin.','Blocage : gants collés aux tempes, coudes serrés contre les côtes, menton rentré.','Pas de retrait : recule d’un demi-pas hors de portée.','Contre immédiatement en 2 ou 3 coups.'],['Fermer les yeux ou tourner la tête.','Rester en défense sans jamais contrer.','Écarter les coudes : le corps est exposé.']],
+[/pas de retrait|entr[ée]e/i,'Entrées et sorties',['Entre d’un petit pas avec le pied avant en lançant le jab.','Frappe, puis ressors aussitôt d’un pas arrière : le pied arrière part en premier.','Cherche la distance juste : celle où ton jab touche à peine.'],['Rester dans la distance après avoir frappé.','Faire de grands pas qui te déséquilibrent.']],
+[/pivot|sortie d.axe|angle/i,'Pivots et sorties d’axe',['Après ta combinaison, pivote sur l’avant du pied avant en ramenant le pied arrière d’un quart de tour.','Tu te retrouves de côté par rapport à la ligne de l’adversaire.','Ou fais un pas de côté du pied avant, puis replace le pied arrière.','Garde les mains hautes pendant le mouvement.'],['Reculer en ligne droite : c’est le plus facile à suivre pour l’adversaire.','Pivoter sur le talon.']],
+[/jab/i,'Jab',['Depuis ta garde, tends le bras avant droit devant toi en tournant le poing (paume vers le sol) à l’impact.','Le menton reste derrière l’épaule avant, la main arrière reste collée au visage.','Ramène le poing au visage aussi vite que tu l’as lancé.','Pour un double jab : le second part sans ramener complètement le bras.'],['Baisser la main arrière quand tu lances.','Armer le coup en reculant le bras avant de frapper.','Lancer en restant planté : bouge la tête ou les pieds après.']],
+[/1-2|direct/i,'Direct (1-2)',['Jab, puis direct du bras arrière : pivote le pied arrière (talon vers l’extérieur) et tourne la hanche.','Le direct part en ligne droite, épaule arrière qui avance.','Ramène les deux mains au visage après le coup.','Sors de la ligne : pas de côté ou retrait.'],['Frapper uniquement avec le bras, sans rotation des hanches.','Pencher le buste vers l’avant.']],
+[/crochet|corps|2-3-2|1-2-3/i,'Crochets',['Coude à hauteur du poing, bras plié à environ 90°.','Pivote sur le pied du même côté et fais tourner les hanches : c’est le corps qui frappe.','Au corps : fléchis les genoux pour descendre, ne baisse pas la tête.','Ramène la main au visage dès l’impact.'],['Ouvrir le bras en grand mouvement circulaire.','Lever le coude au-dessus du poing.']],
+[/20 s|30\/30|rush|vitesse|sac .* fond|sac à fond/i,'Intervalles intenses',['Pendant les phases rapides : coups courts et vifs, mains qui reviennent tout de suite au visage.','Pendant les phases lentes : continue de bouger, garde haute, respire.','Mieux vaut une vitesse que tu tiens jusqu’au bout qu’un départ à fond qui s’écroule.'],['S’arrêter complètement pendant la récup.','Baisser la garde quand la fatigue arrive.']],
+[/shadow|ombre|sparring|technique/i,'Shadow boxing',['Imagine un adversaire en face et réagis à lui : frappe, esquive, déplace-toi.','Garde haute en permanence, menton rentré.','Combine coups, défense et déplacements, jamais statique après avoir frappé.','Commence lentement pour la technique, puis accélère selon la consigne.'],['Frapper dans le vide sans intention.','Baisser les mains quand tu te déplaces.','Tendre complètement les bras (risque pour les coudes).']],
+[/combo|combin|assembl|libre|frappe puis|esquive puis/i,'Combinaisons',['Enchaîne les coups indiqués sans pause entre eux, en revenant en garde à chaque fois.','Termine toujours par un mouvement : esquive, pivot ou pas de retrait.','Varie les cibles : tête et corps.','Rappel des numéros : 1 jab, 2 direct, 3 crochet avant, 4 crochet arrière, 5 uppercut avant, 6 uppercut arrière.'],['Rester planté devant le sac après la dernière frappe.','Lancer trop de coups : 3 à 5 coups bien faits valent mieux que 8 brouillons.']],
+[/sac|rythme|round|tempo|pression|contre|final|dernier|mont[ée]e progressive/i,'Travail au sac',['Tourne autour du sac, ne reste jamais planté face à lui.','Frappe à la bonne distance : bras presque tendus à l’impact.','Après chaque série, sors de l’axe : le sac qui revient, c’est l’adversaire qui contre.','Respire : expire sur chaque coup.'],['Pousser le sac au lieu de frapper sec.','Rester collé au sac.','Oublier de bouger la tête.']],
+[/respiration/i,'Respiration contrôlée',['Inspire par le nez pendant 4 secondes.','Expire lentement par la bouche pendant 6 secondes.','Relâche les épaules et la mâchoire.'],['Forcer l’inspiration.']],
+[/marche/i,'Marche de récupération',['Marche lentement, bras relâchés.','Inspire par le nez, expire longuement par la bouche.','Laisse le cœur redescendre progressivement.'],['S’asseoir ou s’arrêter net après un gros effort.']],
+[/[ée]tirement|retour au calme/i,'Étirements',['Mollets : mains au mur, une jambe tendue derrière, talon au sol.','Quadriceps : debout, attrape ta cheville et ramène le talon vers la fesse.','Fléchisseurs de hanche : en fente, genou arrière au sol, pousse le bassin vers l’avant.','Épaules : bras tendu ramené contre la poitrine avec l’autre bras.','Tiens chaque étirement 20 à 30 secondes, sans à-coups.'],['Forcer jusqu’à la douleur.','Faire des rebonds.']],
+[/[ée]chauffement/i,'Échauffement',['Corde souple ou pas chassés pendant 1 à 2 minutes.','Mobilité des chevilles, des hanches et des épaules.','Monte progressivement le rythme jusqu’à la fin.'],['Commencer trop fort.']]
+];
+const howFor=n=>{if(!n)return null;for(const h of HOW)if(h[0].test(n))return{t:h[1],s:h[2],e:h[3]};return null};
+function openHow(name,cue){
+  const h=howFor(name);if(!h)return;
+  const el=$('#hm');
+  el.innerHTML='<div class="mdc" role="dialog" aria-modal="true" aria-label="Consignes"><div class="row"><b class="mdt">'+esc(h.t)+'</b><button class="mdx" data-a="howClose" aria-label="Fermer">✕</button></div>'
+   +(cue?'<p class="mu">'+esc(cue)+'</p>':'')
+   +'<div class="lbl">Comment faire</div><ol>'+h.s.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>'
+   +'<div class="lbl">Erreurs fréquentes</div><ul>'+h.e.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>';
+  el.hidden=false;
+}
+const howBtn=(name,cue)=>howFor(name)?'<button class="hb" data-a="how" data-n="'+esc(name)+'" data-c="'+esc(cue||'')+'">Comment faire</button>':'';
 
 /* ---------- Vues ---------- */
 const chip=(o,k,v,l,on,n)=>'<button class="chip'+(on?' on':'')+'" data-a="set" data-o="'+o+'" data-k="'+k+'" data-v="'+v+'"'+(n?' data-n="1"':'')+'>'+l+'</button>';
@@ -370,7 +458,7 @@ function vTrain(){
      +'<div class="lbl">Tapis de course (Cardio et Mixte, 30 min et +)</div><div class="chips">'+chip('gen','tap',1,'Avec tapis',g.tap!==0,1)+chip('gen','tap',0,'Sans tapis',g.tap===0,1)+'</div>'
      +'<button class="btn'+(plan?' ghost':'')+'" data-a="gen">'+(plan?'Régénérer':'Générer ma séance')+'</button>';
     if(plan)h+='<div class="card"><b>'+plan.title+'</b><p class="mu">Niveau '+LV[S.cfg.level].toLowerCase()+'. '+plan.note+'</p>'
-      +plan.items.map(i=>'<div class="blk"><div class="row"><b>'+i.name+(i.reps?' × '+i.reps:i.lab?' · '+i.lab:'')+'</b><span class="mu">'+fmt(i.work)+(i.reps?' / '+fmt(i.rest):'')+'</span></div><div class="mu">'+i.cue+'</div></div>').join('')
+      +plan.items.map(i=>'<div class="blk"><div class="row"><b>'+i.name+(i.reps?' × '+i.reps:i.lab?' · '+i.lab:'')+'</b><span class="mu">'+fmt(i.work)+(i.reps?' / '+fmt(i.rest):'')+'</span></div><div class="mu">'+i.cue+'</div>'+howBtn(i.name,i.cue)+'</div>').join('')
       +'<button class="btn" data-a="run">Lancer le timer</button><p class="mu" style="font-size:13px">1 jab · 2 direct · 3 crochet avant · 4 crochet arrière · 5 uppercut avant · 6 uppercut arrière</p></div>';
   }else{
     h+='<div class="lbl">Préréglages</div><div class="chips">'+[['b6','6 × 3 min'],['a3','3 × 2 min'],['c12','12 × 3 min'],['tab','Tabata']].map(p=>'<button class="chip" data-a="preset" data-v="'+p[0]+'">'+p[1]+'</button>').join('')+'</div>'
@@ -405,7 +493,7 @@ function vProg(){
    +'<h2>Minutes par semaine</h2><div class="card"><div class="bars">'
    +ws.map((w,i)=>'<div class="bc"><span>'+(data[i]||'')+'</span><div class="bar" style="height:'+Math.round(data[i]/mx*90)+'px"></div><span>'+w.slice(8)+'/'+w.slice(5,7)+'</span></div>').join('')+'</div></div>'
    +vBody()+'<h2>Réglages</h2><div class="card"><div class="lbl">Niveau</div><div class="chips">'+Object.keys(LV).map(k=>chip('cfg','level',k,LV[k],S.cfg.level===k)).join('')+'</div>'
-   +stp('goal','Objectif / semaine',v=>v)+'</div>'
+   +stp('goal','Objectif / semaine',v=>v)+'<div class="lbl">Transition entre deux exercices</div><div class="chips">'+[0,5,10].map(v=>chip('cfg','trans',v,v?v+' s':'Aucune',(S.cfg.trans==null?10:+S.cfg.trans)===v,1)).join('')+'</div></div>'
    +accountCard()+'<h2>Sauvegarde</h2><div class="card"><p class="mu" style="font-size:14px">Tes données sont enregistrées uniquement sur ce téléphone. Exporte-les de temps en temps : si tu vides les données du navigateur, elles sont perdues.</p><div class="mu" style="font-size:13px">'+(S.lastExport?'Dernier export : '+new Date(S.lastExport).toLocaleDateString('fr-FR'):'Jamais exporté')+'</div><button class="btn" data-a="exp">Exporter en fichier</button><button class="btn ghost" data-a="cpy">Copier dans le presse-papiers</button><button class="btn ghost" data-a="pst">Coller une sauvegarde</button><label class="btn ghost" style="text-align:center">Importer un fichier<input type="file" id="imp" accept=".json,application/json" hidden></label>'+(msg?'<p>'+esc(msg)+'</p>':'')+'</div>';
 }
 /* ---------- Catalogue ---------- */
@@ -459,7 +547,7 @@ const catPh=c=>[W('prep','Prépare-toi',10,c.title)].concat(c.blocks.flatMap(b=>
 function blkLines(b){
   const m=new Map();
   b.s.forEach(s=>{if(s.name==='Repos')return;const e=m.get(s.name);if(e)e.n++;else m.set(s.name,{n:1,s})});
-  return [...m.values()].map(e=>'<div class="blk"><div class="row"><b>'+esc(e.s.name)+(e.n>1?' × '+e.n:'')+'</b><span class="mu">'+fmt(e.s.secs)+'</span></div><div class="mu">'+esc(e.s.cue)+'</div></div>').join('');
+  return [...m.values()].map(e=>'<div class="blk"><div class="row"><b>'+esc(e.s.name)+(e.n>1?' × '+e.n:'')+'</b><span class="mu">'+fmt(e.s.secs)+'</span></div><div class="mu">'+esc(e.s.cue)+'</div>'+howBtn(e.s.name,e.s.cue)+'</div>').join('');
 }
 function vCat(){
   const c=CAT.find(x=>x.id===cs);
@@ -518,12 +606,14 @@ const A={
   },
   tpause(){if(!T.paused){T.rem=T.end-Date.now();T.paused=true}else{T.end=Date.now()+T.rem;T.paused=false}drawT()},
   tskip(){next()},
-  tprev(){go(Math.max(0,T.i-1))},
+  tprev(){go(Math.max(0,T.i-1),true);sStart()},
   tstop(){if(!T.cs){T.cs=true;drawT()}else finish(false)},
   tsave(){saveLog();closeT();tab='home';render()},
   tclose(){closeT()},
   cat(d){cs=d.id;render();window.scrollTo(0,0)},
   exp:doExport,cpy:doCopy,pst:doPaste,login:doLogin,logout:doLogout,sync(){sync(true)},
+  how(d){openHow(d.n,d.c)},
+  howClose(){const e=$('#hm');e.hidden=true;e.innerHTML=''},
   catBack(){cs=null;render();window.scrollTo(0,0)},
   runCat(d){const c=CAT.find(x=>x.id===d.id);if(c)startTimer(catPh(c),{cat:c})},
   bh(d){S.body.h=Math.min(230,Math.max(120,S.body.h+ +d.s));save();render()},
@@ -533,7 +623,7 @@ const A={
     S.body.w.sort((a,b)=>a.d.localeCompare(b.d));WI='';save();render();
   }
 };
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const f=A[b.dataset.a];if(f)f(b.dataset)});
+document.addEventListener('click',e=>{if(e.target.id==='hm'){A.howClose();return}const b=e.target.closest('[data-a]');if(!b)return;const f=A[b.dataset.a];if(f)f(b.dataset)});
 document.addEventListener('input',e=>{
   if(e.target.dataset.w){WI=e.target.value;return}
   const k=e.target.dataset.d;if(!k||!D)return;
