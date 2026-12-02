@@ -1,11 +1,14 @@
 // Corner : cache pour fonctionner hors ligne.
-// L'app se met à jour toute seule : elle est servie depuis le cache, puis rafraîchie en arrière-plan.
+// La page (index.html) est toujours demandée au réseau d'abord : dès qu'il y a du réseau,
+// l'app affiche la dernière version publiée. Sans réseau, elle utilise la copie en cache.
+// Les autres fichiers (polices, icônes, bibliothèque) viennent du cache, rafraîchi en arrière-plan.
 // Seuls les fichiers de l'app (même origine) sont mis en cache : jamais les appels à Supabase.
-const CACHE = 'corner-v3';
+const CACHE = 'corner-v4';
 const FILES = ['./', './index.html', './manifest.webmanifest', './supabase.js', './fonts/barlow-condensed-latin-800-italic.woff2', './fonts/barlow-latin-500-normal.woff2', './fonts/barlow-latin-700-normal.woff2', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
+  // cache: 'reload' contourne le cache HTTP du navigateur, pour ne jamais enregistrer une ancienne version.
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))));
   self.skipWaiting();
 });
 
@@ -18,12 +21,28 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  if (new URL(e.request.url).origin !== self.location.origin) return;
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  const isPage = req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
+
+  if (isPage) {
+    e.respondWith(
+      fetch(req, { cache: 'no-cache' })
+        .then(r => {
+          if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); }
+          return r;
+        })
+        .catch(() => caches.match('./index.html').then(hit => hit || caches.match('./')))
+    );
+    return;
+  }
+
   e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then(hit => {
-      const net = fetch(e.request).then(r => {
-        if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
+    caches.match(req, { ignoreSearch: true }).then(hit => {
+      const net = fetch(req, { cache: 'no-cache' }).then(r => {
+        if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
         return r;
       }).catch(() => hit);
       return hit || net;

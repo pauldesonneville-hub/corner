@@ -545,7 +545,16 @@ document.addEventListener('change',e=>{
 });
 loadLocal();render();initSb();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+if('serviceWorker' in navigator)addEventListener('load',()=>{
+  const had=!!navigator.serviceWorker.controller;let reloaded=false;
+  // Quand une nouvelle version de l'app prend la main, on recharge une fois pour l'afficher.
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
+    const check=()=>reg.update().catch(()=>{});
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+    setInterval(check,30*60*1000);
+  }).catch(()=>{});
+});
 </script>
 </body>
 </html>
