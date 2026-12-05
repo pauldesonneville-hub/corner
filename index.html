@@ -52,7 +52,7 @@ h2{font-family:var(--fh);font-style:italic;font-weight:800;font-size:20px;text-t
 .step{display:flex;align-items:center;gap:10px}
 .step button{width:44px;height:44px;border-radius:50%;border:1px solid var(--bd);background:var(--card2);color:var(--tx);font-size:20px}
 .step b{min-width:54px;text-align:center;font-family:var(--fh);font-style:italic;font-weight:800;font-size:22px}
-input[type=date],input[type=number],input[type=email],input[type=password],textarea{width:100%;padding:12px;border-radius:14px;border:1px solid var(--bd);background:var(--card2);color:var(--tx);font:inherit}
+input[type=date],input[type=number],input[type=text],input[type=email],input[type=password],textarea{width:100%;padding:12px;border-radius:14px;border:1px solid var(--bd);background:var(--card2);color:var(--tx);font:inherit}
 input:focus,textarea:focus{outline:2px solid var(--ac);outline-offset:1px}
 input[type=range]{width:100%;accent-color:var(--ac)}
 .seg{display:flex;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:4px;margin:10px 0}
@@ -115,8 +115,8 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 const day=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
 const mon=d=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()-(x.getDay()+6)%7);return day(x)};
-const TL={club:'Cours au club',spar:'Sparring',sac:'Sac',cardio:'Corde / cardio',tech:'Technique',app:'Séance perso',free:'Timer libre',autre:'Autre'};
-const LOGT=['club','spar','sac','cardio','tech','autre'];
+const TL={club:'Cours au club',course:'Course',spar:'Sparring',sac:'Sac',cardio:'Corde / cardio',tech:'Technique',app:'Séance perso',free:'Timer libre',autre:'Autre'};
+const LOGT=['club','spar','course','sac','cardio','tech','autre'];
 const FL={mix:'Mixte',tech:'Technique',cardio:'Cardio',pow:'Puissance',def:'Défense'};
 const LV={deb:'Débutant',inter:'Intermédiaire',av:'Avancé'};
 const CB={deb:['1-2','1-1-2','1-2-3','2-3-2','1-2-esquive-2','1-2-3-2'],
@@ -126,8 +126,8 @@ const LIM={rounds:[1,30,1],work:[10,600,15],rest:[0,300,5],goal:[1,7,1]};
 const PRE={b6:{rounds:6,work:180,rest:60},a3:{rounds:3,work:120,rest:60},c12:{rounds:12,work:180,rest:60},tab:{rounds:8,work:20,rest:10}};
 const COL={trans:'linear-gradient(160deg,#3A3A4C,#14141C)',prep:'radial-gradient(circle at 80% 0%,#3A2A55,#14141C 70%)',warm:'linear-gradient(160deg,#C2541E,#5A2010)',work:'linear-gradient(160deg,#FF3B4E,#9E1024)',rest:'linear-gradient(160deg,#16695A,#0B2E2A)',cool:'linear-gradient(160deg,#2A5BA8,#101C3A)'};
 const LK='corner-v1';
-let S={logs:[],cfg:{level:'inter',goal:3,rounds:6,work:180,rest:60},gen:{dur:30,focus:'mix',eq:'sac'},body:{h:190,w:[{d:'2026-11-29',v:79}]},updated:0};
-let tab='home',mode='perso',plan=null,D=null,delArm=null,T=null,TI,AC,WI='',cs=null;
+let S={logs:[],cfg:{level:'inter',goal:3,rounds:6,work:180,rest:60},gen:{dur:30,focus:'mix',eq:'sac',sport:'boxe',rfocus:'foot',lieu:'tap'},body:{h:190,w:[{d:'2026-11-29',v:79}]},updated:0};
+let tab='home',mode='perso',plan=null,D=null,delArm=null,T=null,TI,AC,WI='',cs=null,catF='all';
 
 /* ---------- Persistance (localStorage) + sauvegarde ---------- */
 let msg='';
@@ -156,11 +156,11 @@ async function doPaste(){try{applyImport(await navigator.clipboard.readText())}c
 
 /* ---------- Synchronisation Supabase ---------- */
 const SB_URL='https://qrdakanrpdfwdqtdirom.supabase.co',SB_KEY='sb_publishable_Td6mg1a1zCbRPUvntCAS0A_Z9OIB4ZJ';
-let sb=null,user=null,syncing=false,syncAgain=false,syncErr=false,authMsg='',syncT;
+let noKm=false,sb=null,user=null,syncing=false,syncAgain=false,syncErr=false,authMsg='',syncT;
 const soft=()=>{const t=(document.activeElement||{}).tagName||'';if(!/INPUT|TEXTAREA/.test(t))render()};
-const rowW=l=>({id:l.id,day:l.date,kind:l.type,title:l.title||'',minutes:l.min,rpe:l.rpe,rounds:l.rounds||0,notes:l.notes||'',deleted:false,updated_at:new Date(l.u||Date.now()).toISOString()});
+const rowW=l=>({km:l.km||null,id:l.id,day:l.date,kind:l.type,title:l.title||'',minutes:l.min,rpe:l.rpe,rounds:l.rounds||0,notes:l.notes||'',deleted:false,updated_at:new Date(l.u||Date.now()).toISOString()});
 const stamp=l=>{if(!l.u)l.u=Date.now();return rowW(l)};
-const logR=r=>({id:r.id,date:r.day,type:r.kind,title:r.title,min:r.minutes,rpe:r.rpe,rounds:r.rounds,notes:r.notes,u:Date.parse(r.updated_at)});
+const logR=r=>{const o=({km:r.km==null?undefined:+r.km,id:r.id,date:r.day,type:r.kind,title:r.title,min:r.minutes,rpe:r.rpe,rounds:r.rounds,notes:r.notes,u:Date.parse(r.updated_at)});if(o.km===undefined)delete o.km;return o};
 function syncLabel(){return !sb?'Synchro indisponible':!user?'Non connecté':syncing?'Synchronisation…':syncErr?'Synchro en attente (hors ligne ?)':'Synchronisé'}
 function initSb(){
   try{
@@ -219,7 +219,7 @@ async function sync(manual){
     }
     // envoi
     const s1=up.map(r=>({...r,user_id:uid})),s2=upB.map(x=>{if(!x.u)x.u=Date.now();return{user_id:uid,day:x.d,kg:x.v,deleted:false,updated_at:new Date(x.u).toISOString()}});
-    if(s1.length){const {error}=await sb.from('workouts').upsert(s1,{onConflict:'user_id,id'});if(error)throw error}
+    if(s1.length){let up1=noKm?s1.map(({km,...r})=>r):s1;let {error}=await sb.from('workouts').upsert(up1,{onConflict:'user_id,id'});if(error&&!noKm&&/km/.test(error.message||'')){noKm=true;({error}=await sb.from('workouts').upsert(s1.map(({km,...r})=>r),{onConflict:'user_id,id'}))}if(error)throw error}
     if(s2.length){const {error}=await sb.from('weigh_ins').upsert(s2,{onConflict:'user_id,day'});if(error)throw error}
     if(prof){const {error}=await sb.from('profiles').upsert(prof,{onConflict:'user_id'});if(error)throw error}
     S.dl=[];S.lastSync=Date.now();persist();
@@ -272,6 +272,7 @@ function adapt(){
 /* ---------- Génération de séance ---------- */
 const pick=(a,n)=>[...a].sort(()=>Math.random()-.5).slice(0,n);
 function gen(){
+  if(S.gen.sport==='run')return genRun();
   const g=S.gen,lv=S.cfg.level,a=adapt(),bag=g.eq==='sac';
   const work=lv==='deb'?120:180;let rest=g.focus==='pow'?90:60;if(a.mod<0)rest+=15;
   const tap=g.tap!==0&&(g.focus==='cardio'||g.focus==='mix')&&g.dur>=30;
@@ -340,7 +341,7 @@ function withTrans(ph){
   return o;
 }
 function startTimer(ph,meta){
-  ac();keepAudio(true);if(meta.plan||meta.cat)ph=withTrans(ph);T={phases:ph,meta,paused:false,last:-1,cs:false};
+  ac();keepAudio(true);if((meta.plan&&!meta.plan.run)||(meta.cat&&!isRun(meta.cat)))ph=withTrans(ph);T={phases:ph,meta,paused:false,last:-1,cs:false};
   $('#tm').hidden=false;go(0);clearInterval(TI);TI=setInterval(tick,200);
   try{navigator.wakeLock.request('screen').then(w=>{if(T)T.wl=w}).catch(()=>{})}catch(e){}
 }
@@ -378,14 +379,16 @@ function drawT(){
 function finish(done){
   clearInterval(TI);T.fin=true;keepAudio(false);sEnd();try{T.wl&&T.wl.release()}catch(e){}
   let secs=0,rounds=0;const n=done?T.phases.length:T.i;
-  for(let i=0;i<n;i++){secs+=T.phases[i].secs;if(T.phases[i].kind==='work'&&!T.meta.cat)rounds++}
+  for(let i=0;i<n;i++){secs+=T.phases[i].secs;if(T.phases[i].kind==='work'&&!T.meta.cat&&!(T.meta.plan&&T.meta.plan.run))rounds++}
   if(!done)secs+=T.phases[T.i].secs-Math.max(0,leftS());
   const m=T.meta,c=S.cfg,min=Math.round(secs/60);
   if(min<1){closeT();return}
-  D={date:day(new Date()),type:m.plan||m.cat?'app':'free',title:m.plan?m.plan.title:m.cat?m.cat.title:c.rounds+' × '+fmt(c.work),min,rpe:7,rounds,notes:''};
+  const isR=(m.plan&&m.plan.run)||isRun(m.cat);
+  D={km:'',date:day(new Date()),type:isR?'course':m.plan||m.cat?'app':'free',title:m.plan?m.plan.title:m.cat?m.cat.title:c.rounds+' × '+fmt(c.work),min,rpe:7,rounds,notes:''};
   const o=$('#tm');o.classList.add('done');o.style.background='radial-gradient(circle at 80% 0%,#4A1420,#0E0E14 65%)';
   o.innerHTML='<div></div><div><div class="tn">'+(done?'Séance terminée':'Séance arrêtée')+'</div><div class="tl">'+min+' min'+(rounds?' · '+rounds+' rounds':'')+'</div></div>'
    +'<div class="fin"><div class="lbl" style="color:#ccc">Intensité ressentie : <b class="rl">'+rl(7)+'</b></div><input type="range" min="1" max="10" value="7" data-d="rpe">'
+   +(isR?'<div class="lbl" style="color:#ccc">Distance en km (facultatif)</div><input type="text" inputmode="decimal" data-d="km" placeholder="ex. 6,5" style="background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:#fff">':'')
    +'<div class="lbl" style="color:#ccc">Commentaire (facultatif)</div><textarea rows="3" data-d="notes" placeholder="Ressenti, douleurs, points à travailler…"></textarea>'
    +'<button class="btn" data-a="tsave">Enregistrer dans le journal</button><button class="btn ghost" data-a="tclose">Ne pas enregistrer</button></div>';
 }
@@ -394,6 +397,16 @@ function closeT(){clearInterval(TI);keepAudio(false);try{T&&T.wl&&T.wl.release()
 /* ---------- Consignes d'exécution ---------- */
 // Chaque entrée : motif reconnu dans le nom de l'exercice, titre, étapes, erreurs fréquentes. L'ordre compte : le premier motif qui correspond gagne.
 const HOW=[
+[/^[ée]chauffement course$/i,'Échauffement course',['Commence par 2 minutes de marche rapide.','Passe à un trot très lent, puis accélère un peu toutes les minutes.','Tu dois finir légèrement réchauffé, sans être essoufflé.'],['Partir directement à l’allure de la séance.','Sauter l’échauffement quand les tibias sont sensibles : c’est là qu’il compte le plus.']],
+[/gammes/i,'Gammes athlétiques',['Montées de genoux : genoux à hauteur des hanches, petits appuis rapides sur l’avant du pied.','Talons-fesses : ramène les talons vers les fesses, buste droit.','Pas chassés : de côté, sans croiser les pieds.','Environ 20 m chacun (ou 20 secondes sur place), en restant léger.'],['Taper le sol : reste léger sur l’avant du pied.','Forcer l’amplitude dès la première répétition.']],
+[/^footing$|^course facile$/i,'Footing',['Cours à une allure où tu peux parler en phrases complètes.','Fais de petits pas rapides (environ 170 pas par minute), le pied se pose sous ton bassin, pas loin devant.','Buste droit, épaules relâchées, bras qui balancent d’avant en arrière.','Sur tapis : pente de 1 %, elle se rapproche de la course dehors.'],['Courir trop vite : un footing doit rester facile.','Allonger la foulée en attaquant par le talon : c’est ce qui charge le plus les tibias.','Continuer si une douleur au tibia s’installe : passe en marche.']],
+[/^marche active$/i,'Marche active',['Marche rapide, bras actifs.','Profites-en pour respirer profondément et relâcher les épaules.','Reprends la course au signal, sans t’arrêter complètement avant.'],['S’arrêter net : garde le mouvement.']],
+[/acc[ée]l[ée]ration 30/i,'Accélération 30 s',['Monte l’allure en 3 à 4 secondes, puis tiens-la jusqu’au bout des 30 secondes.','Rapide mais pas sprint à fond : tu dois pouvoir enchaîner toute la série.','Accélère la cadence (pas plus rapides) plutôt que d’allonger la foulée.','Bras actifs, mains relâchées.'],['Partir à fond sur les premières : la fin de série s’écroule.','S’arrêter pendant les 30 s lentes : continue à trotter.']],
+[/^trot( de r[ée]cup[ée]ration)?$/i,'Trot de récupération',['Trot très lent ou marche rapide.','Respire profondément, relâche les épaules et les mains.','Sur tapis : redescends vers 6 à 7 km/h.'],['S’arrêter complètement.','Repartir avant d’avoir retrouvé un souffle à peu près calme.']],
+[/^bloc rapide$/i,'Bloc rapide',['Allure dure mais régulière : tu ne peux dire que quelques mots.','Garde la même allure du début à la fin du bloc.','Concentre-toi sur la respiration et le relâchement des épaules.'],['Partir trop vite sur le premier bloc.','Se crisper (mâchoire, poings serrés) quand ça devient dur.']],
+[/^allure seuil$/i,'Allure seuil',['Effort soutenu mais tenable : tu peux dire une phrase courte.','Allure régulière : ni accélération ni baisse en fin de bloc.','Respire en rythme, par exemple 2 pas en inspirant, 2 pas en expirant.'],['Transformer le seuil en fractionné en partant trop vite.']],
+[/^round de course$/i,'Round de course',['Cours à allure soutenue pendant 3 minutes, comme un round engagé.','Toutes les 30 secondes, accélère pendant 5 secondes, comme un rush au sparring.','Pendant la minute de marche, récupère vraiment, comme au coin.'],['Faire les rushs à fond au point de ne plus tenir le round.','Rester immobile pendant la récupération.']],
+[/retour au calme course/i,'Retour au calme course',['2 minutes de trot très lent, puis 2 minutes de marche.','Laisse le cœur redescendre avant de t’arrêter.','Puis étire les mollets et l’avant des tibias.'],['S’arrêter net après le dernier bloc.']],
 [/corde/i,'Corde à sauter',['Tiens les poignées près des hanches, coudes au corps : ce sont les poignets qui font tourner la corde, pas les épaules.','Saute juste assez pour laisser passer la corde (2 à 3 cm), sur l’avant du pied, genoux souples.','Respire calmement et garde le regard droit devant.','Pour le jeu de jambes boxe : alterne petits transferts gauche/droite et pas de course légers.'],['Sauter trop haut : ça fatigue les mollets et charge les tibias.','Atterrir sur les talons ou genoux tendus.','Si les tibias tirent : passe 30 s en pas chassés au sol, puis reprends.']],
 [/tapis.*(mont|fraction)|^mont[ée]e$/i,'Marche rapide en pente',['Règle la pente (8 à 12 %) et la vitesse (5,5 à 6,5 km/h) avant le début de l’effort.','Marche à grands pas, buste légèrement penché vers l’avant, bras qui balancent.','Ne te tiens pas aux barres : tu perdrais la moitié de l’effort.','Pendant la récup, redescends la pente à 1 ou 2 % et ralentis à 4,5 km/h.'],['S’accrocher à la console.','Monter la vitesse au point de devoir courir : garde une marche.']],
 [/tapis|^r[ée]cup$|mise en route/i,'Tapis de course',['Démarre doucement, puis règle la vitesse indiquée dans la consigne.','Garde une foulée courte et souple, regard devant toi.','Pour changer de vitesse, utilise les boutons sans t’arrêter.'],['Courir trop près de l’avant du tapis.','Changer brutalement de vitesse sans t’y préparer.']],
@@ -447,8 +460,9 @@ const howBtn=(name,cue)=>howFor(name)?'<button class="hb" data-a="how" data-n="'
 /* ---------- Vues ---------- */
 const chip=(o,k,v,l,on,n)=>'<button class="chip'+(on?' on':'')+'" data-a="set" data-o="'+o+'" data-k="'+k+'" data-v="'+v+'"'+(n?' data-n="1"':'')+'>'+l+'</button>';
 const stp=(k,l,f)=>'<div class="row" style="margin:6px 0"><span>'+l+'</span><div class="step"><button data-a="st" data-k="'+k+'" data-s="-1">−</button><b>'+f(S.cfg[k])+'</b><button data-a="st" data-k="'+k+'" data-s="1">+</button></div></div>';
+const pace=(min,km)=>{const s=Math.round(min*60/km);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function item(l,del){
-  return '<div class="item"><div><b>'+esc(TL[l.type]||'Séance')+(l.title?' · '+esc(l.title):'')+'</b><div class="mu">'+dfmt(l.date)+' · '+l.min+' min'+(l.rounds?' · '+l.rounds+' rounds':'')+'</div>'
+  return '<div class="item"><div><b>'+esc(TL[l.type]||'Séance')+(l.title?' · '+esc(l.title):'')+'</b><div class="mu">'+dfmt(l.date)+' · '+l.min+' min'+(l.km?' · '+String(l.km).replace('.',',')+' km · '+pace(l.min,l.km)+'/km':'')+(l.rounds?' · '+l.rounds+' rounds':'')+'</div>'
    +(l.notes?'<div class="nt">'+esc(l.notes)+'</div>':'')+'</div><div class="rpe">RPE '+l.rpe
    +(del?'<button class="x" data-a="del" data-id="'+l.id+'">'+(delArm===l.id?'Confirmer':'Supprimer')+'</button>':'')+'</div></div>';
 }
@@ -466,14 +480,19 @@ function vTrain(){
   let h='<h1>Séance</h1><div class="seg"><button class="'+(mode==='perso'?'on':'')+'" data-a="mode" data-v="perso">Générer</button><button class="'+(mode==='cat'?'on':'')+'" data-a="mode" data-v="cat">Catalogue</button><button class="'+(mode==='libre'?'on':'')+'" data-a="mode" data-v="libre">Timer libre</button></div>';
   if(mode==='cat')return h+vCat();
   if(mode==='perso'){
-    h+='<div class="lbl">Durée</div><div class="chips">'+[20,30,45,60].map(v=>chip('gen','dur',v,v+' min',g.dur===v,1)).join('')+'</div>'
-     +'<div class="lbl">Objectif</div><div class="chips">'+Object.keys(FL).map(k=>chip('gen','focus',k,FL[k],g.focus===k)).join('')+'</div>'
+    const run=g.sport==='run';
+    h+='<div class="lbl">Sport</div><div class="chips">'+chip('gen','sport','boxe','Boxe',!run)+chip('gen','sport','run','Course',run)+'</div>'
+     +'<div class="lbl">Durée</div><div class="chips">'+[20,30,45,60].map(v=>chip('gen','dur',v,v+' min',g.dur===v,1)).join('')+'</div>';
+    if(run)h+='<div class="lbl">Objectif</div><div class="chips">'+Object.keys(RFL).map(k=>chip('gen','rfocus',k,RFL[k],(g.rfocus||'foot')===k)).join('')+'</div>'
+     +'<div class="lbl">Lieu</div><div class="chips">'+chip('gen','lieu','tap','Tapis',g.lieu!=='ext')+chip('gen','lieu','ext','Extérieur',g.lieu==='ext')+'</div>'
+     +'<button class="btn'+(plan?' ghost':'')+'" data-a="gen">'+(plan?'Régénérer':'Générer ma séance')+'</button>';
+    else h+='<div class="lbl">Objectif</div><div class="chips">'+Object.keys(FL).map(k=>chip('gen','focus',k,FL[k],g.focus===k)).join('')+'</div>'
      +'<div class="lbl">Matériel</div><div class="chips">'+chip('gen','eq','sac','Sac de frappe',g.eq==='sac')+chip('gen','eq','ombre','Sans sac',g.eq==='ombre')+'</div>'
      +'<div class="lbl">Tapis de course (Cardio et Mixte, 30 min et +)</div><div class="chips">'+chip('gen','tap',1,'Avec tapis',g.tap!==0,1)+chip('gen','tap',0,'Sans tapis',g.tap===0,1)+'</div>'
      +'<button class="btn'+(plan?' ghost':'')+'" data-a="gen">'+(plan?'Régénérer':'Générer ma séance')+'</button>';
     if(plan)h+='<div class="card"><b>'+plan.title+'</b><p class="mu">Niveau '+LV[S.cfg.level].toLowerCase()+'. '+plan.note+'</p>'
       +plan.items.map(i=>'<div class="blk"><div class="row"><b>'+i.name+(i.reps?' × '+i.reps:i.lab?' · '+i.lab:'')+'</b><span class="mu">'+fmt(i.work)+(i.reps?' / '+fmt(i.rest):'')+'</span></div><div class="mu">'+i.cue+'</div>'+howBtn(i.name,i.cue)+'</div>').join('')
-      +'<button class="btn" data-a="run">Lancer le timer</button><p class="mu" style="font-size:13px">1 jab · 2 direct · 3 crochet avant · 4 crochet arrière · 5 uppercut avant · 6 uppercut arrière</p></div>';
+      +'<button class="btn" data-a="run">Lancer le timer</button>'+(plan.run?'':'<p class="mu" style="font-size:13px">1 jab · 2 direct · 3 crochet avant · 4 crochet arrière · 5 uppercut avant · 6 uppercut arrière</p>')+'</div>';
   }else{
     h+='<div class="lbl">Préréglages</div><div class="chips">'+[['b6','6 × 3 min'],['a3','3 × 2 min'],['c12','12 × 3 min'],['tab','Tabata']].map(p=>'<button class="chip" data-a="preset" data-v="'+p[0]+'">'+p[1]+'</button>').join('')+'</div>'
      +'<div class="card">'+stp('rounds','Rounds',v=>v)+stp('work','Round',fmt)+stp('rest','Repos',fmt)+'</div><button class="btn" data-a="runFree">Lancer</button>';
@@ -486,7 +505,7 @@ function vLog(){
     h+='<div class="card"><div class="lbl">Type</div><div class="chips">'+LOGT.map(t=>chip('D','type',t,TL[t],D.type===t)).join('')+'</div>'
      +'<div class="lbl">Date</div><input type="date" data-d="date" value="'+esc(D.date)+'">'
      +'<div class="lbl">Durée (min)</div><input type="number" inputmode="numeric" data-d="min" value="'+esc(D.min)+'">'
-     +'<div class="lbl">Rounds (optionnel)</div><input type="number" inputmode="numeric" data-d="rounds" value="'+esc(D.rounds)+'">'
+     +(D.type==='course'?'<div class="lbl">Distance en km (optionnel)</div><input type="text" inputmode="decimal" data-d="km" value="'+esc(D.km||'')+'">':'<div class="lbl">Rounds (optionnel)</div><input type="number" inputmode="numeric" data-d="rounds" value="'+esc(D.rounds)+'">')
      +'<div class="lbl">Intensité (RPE) : <b class="rl">'+rl(D.rpe)+'</b></div><input type="range" min="1" max="10" data-d="rpe" value="'+D.rpe+'">'
      +'<div class="lbl">Notes (ressenti, points à travailler)</div><textarea rows="3" data-d="notes">'+esc(D.notes)+'</textarea>'
      +'<button class="btn" data-a="saveLog">Enregistrer</button><button class="btn ghost" data-a="cancelLog">Annuler</button></div>';
@@ -503,7 +522,8 @@ function vProg(){
    +'<div class="stat"><b>'+mo.length+'</b><span class="mu">séances ce mois</span></div>'
    +'<div class="stat"><b>'+mo.reduce((s,l)=>s+l.min,0)+'</b><span class="mu">minutes ce mois</span></div>'
    +'<div class="stat"><b>'+streak()+'</b><span class="mu">semaines d’affilée (objectif)</span></div>'
-   +'<div class="stat"><b>'+avg+'</b><span class="mu">RPE moyen (30 j)</span></div></div>'
+   +'<div class="stat"><b>'+avg+'</b><span class="mu">RPE moyen (30 j)</span></div>'
+   +(()=>{const rk=mo.filter(l=>l.km),km=rk.reduce((s,l)=>s+l.km,0),mn=rk.reduce((s,l)=>s+l.min,0);return L.some(l=>l.type==='course')?'<div class="stat"><b>'+(Math.round(km*10)/10).toString().replace('.',',')+'</b><span class="mu">km courus ce mois</span></div><div class="stat"><b>'+(km?pace(mn,km):'–')+'</b><span class="mu">allure moyenne (min/km)</span></div>':''})()+'</div>'
    +'<h2>Minutes par semaine</h2><div class="card"><div class="bars">'
    +ws.map((w,i)=>'<div class="bc"><span>'+(data[i]||'')+'</span><div class="bar" style="height:'+Math.round(data[i]/mx*90)+'px"></div><span>'+w.slice(8)+'/'+w.slice(5,7)+'</span></div>').join('')+'</div></div>'
    +vBody()+'<h2>Réglages</h2><div class="card"><div class="lbl">Niveau</div><div class="chips">'+Object.keys(LV).map(k=>chip('cfg','level',k,LV[k],S.cfg.level===k)).join('')+'</div>'
@@ -555,6 +575,60 @@ CAT.push(
 {id:'c1b',title:'Cardio & déplacements (tapis en pente)',tags:['Tapis','Sans course ni saut'],goal:'La séance Cardio & déplacements, avec le tapis en marche rapide en pente à la place des sprints.',tips:'Mêmes objectifs que la version d’origine, avec moins de chocs que les sprints.',blocks:[WU(),CAT[0].blocks[1],blk('Shadow cardio & corde',[CAT[0].blocks[2].s[0],CAT[0].blocks[2].s[1],CAT[0].blocks[2].s[2],CAT[0].blocks[2].s[3]]),blk('Tapis de course',[W('warm','Tapis : mise en route',180,'Marche active 4,5 à 5,5 km/h, pente 2 à 3 %.')].concat(HI(9),[W('cool','Tapis : retour au calme',180,'Marche lente, pente 0 %.')])),CD()]}
 );
 CAT.forEach(c=>{c.tags=c.tags.filter(t=>!t.startsWith('Sans'));if(!c.tags.includes('Corde à sauter'))c.tags.unshift('Corde à sauter')});
+/* ---------- Course à pied ---------- */
+const RFL={foot:'Footing',court:'Fractionné court',long:'Fractionné long',seuil:'Seuil',rounds:'Rounds de course'};
+// Allures sur tapis (km/h) par niveau ; en extérieur, la consigne se donne à la sensation.
+const RV={deb:{foot:'8 à 9',seuil:'10 à 11',long:'11 à 12',court:'12 à 13'},inter:{foot:'9 à 10',seuil:'11 à 12',long:'12 à 13',court:'13 à 14,5'},av:{foot:'10 à 11',seuil:'12 à 13',long:'13 à 14',court:'14,5 à 16'}};
+const RS={foot:'aisance totale : tu peux parler en phrases complètes',seuil:'soutenu mais tenable : phrases courtes seulement',long:'dur : tu ne dis plus que quelques mots',court:'rapide, sans sprinter à fond'};
+const rpace=(z,tap)=>tap?'Tapis '+RV[S.cfg.level][z]+' km/h, pente 1 %. Effort '+RS[z]+'.':'Effort '+RS[z]+'.';
+function genRun(){
+  const g=S.gen,lv=S.cfg.level,a=adapt(),tap=g.lieu!=='ext',D=g.dur*60,f=g.rfocus||'foot';
+  const items=[{kind:'warm',name:'Échauffement course',lab:'',work:g.dur<=20?240:420,rest:0,cue:'2 min de marche rapide, puis trot très lent qui accélère doucement. '+(tap?'Tapis 5 puis 8 km/h.':'Terrain plat et souple si possible.')}];
+  if(f!=='foot'&&g.dur>=30)items.push({kind:'warm',name:'Gammes athlétiques',lab:'',work:120,rest:0,cue:'Montées de genoux, talons-fesses, pas chassés : 20 m chacun, léger et sans forcer.'});
+  const cool={kind:'cool',name:'Retour au calme course',lab:'',work:240,rest:0,cue:'2 min de trot très lent, puis 2 min de marche. Ensuite, étire mollets et tibias.'};
+  let left=D-items.reduce((s,x)=>s+x.work,0)-cool.work;
+  const deb=lv==='deb';
+  if(f==='foot'){
+    if(deb){const n=Math.max(3,Math.floor(left/240)+a.mod);items.push({kind:'work',name:'Course facile',lab:'',work:180,rest:60,reps:n,rn:'Marche active',rc:'Marche rapide, respire.',cue:rpace('foot',tap)})}
+    else items.push({kind:'work',name:'Footing',lab:'',work:Math.max(600,left+a.mod*180),rest:0,cue:rpace('foot',tap)+' Petits pas, cadence rapide.'});
+  }else if(f==='court'){
+    const sets=Math.max(1,Math.floor(left/600)),reps=Math.max(5,(deb?6:8)+a.mod*2);
+    for(let k=0;k<sets;k++){items.push({kind:'work',name:'Accélération 30 s',lab:'',work:30,rest:30,reps,rn:'Trot',rc:'Trot très lent ou marche, sans t’arrêter.',cue:rpace('court',tap)});
+      if(k<sets-1)items.push({kind:'rest',name:'Trot de récupération',lab:'',work:120,rest:0,cue:'Trot très lent, respire profondément.'})}
+  }else if(f==='long'){
+    const w=deb?180:240,n=Math.max(2,Math.floor(left/(w+120))+a.mod);
+    items.push({kind:'work',name:'Bloc rapide',lab:'',work:w,rest:120,reps:n,rn:'Trot',rc:'Trot très lent : laisse redescendre le souffle.',cue:rpace('long',tap)});
+  }else if(f==='seuil'){
+    const w=deb?300:480,n=Math.max(1,Math.floor(left/(w+120))+a.mod);
+    items.push({kind:'work',name:'Allure seuil',lab:'',work:w,rest:120,reps:n,rn:'Trot',rc:'Trot lent, relâche les épaules.',cue:rpace('seuil',tap)});
+  }else{
+    const n=Math.max(3,Math.floor(left/240)+a.mod);
+    items.push({kind:'work',name:'Round de course',lab:'',work:180,rest:60,reps:n,rn:'Marche active',rc:'1 min de marche, comme la minute au coin.',cue:rpace('seuil',tap)+' Toutes les 30 s, 5 s plus vite, comme un rush au sparring.'});
+  }
+  // Temps restant : footing facile avant le travail principal, pour tenir la durée choisie.
+  const used=items.reduce((s,x)=>s+(x.reps||1)*(x.work+x.rest),0)+cool.work,gap=D-used;
+  if(f!=='foot'&&gap>=180){const at=items.findIndex(x=>x.kind!=='warm');items.splice(at<0?items.length:at,0,{kind:'work',name:'Footing',lab:'',work:Math.round(gap/60)*60,rest:0,cue:rpace('foot',tap)+' Avant le travail principal.'})}
+  items.push(cool);
+  const min=Math.round(items.reduce((s,x)=>s+(x.reps||1)*(x.work+x.rest),0)/60);
+  const note=a.mod<0?'Ta dernière séance était dure : un bloc de moins.':a.mod>0?'Tes dernières séances étaient faciles : un bloc de plus.':'Charge récente équilibrée : séance standard.';
+  return{title:RFL[f]+' · '+min+' min',note:note+' Tibias : petits pas, cadence rapide, arrête si la douleur s’installe.',items,run:true};
+}
+
+// Séances de course du catalogue (allures données pour le tapis et à la sensation)
+const RC=(z,extra)=>'Tapis '+RV.inter[z]+' km/h (pente 1 %), ou dehors : effort '+RS[z]+'.'+(extra?' '+extra:'');
+const RWU=()=>({n:'Échauffement',s:[W('warm','Échauffement course',420,'2 min de marche rapide, puis trot très lent qui accélère doucement.'),W('warm','Gammes athlétiques',120,'Montées de genoux, talons-fesses, pas chassés : léger et sans forcer.')]});
+const RCD=()=>({n:'Retour au calme',s:[W('cool','Retour au calme course',240,'2 min de trot très lent, puis 2 min de marche.'),W('cool','Étirements',240,'Mollets, tibias, quadriceps, ischios, hanches : 30 s par zone.')]});
+const REP=(lab,n,wName,wSec,wCue,rName,rSec,rCue)=>Array.from({length:n},(_,i)=>[W('work',wName,wSec,wCue,lab+' '+(i+1)+'/'+n)].concat(i<n-1&&rSec?[W('rest',rName,rSec,rCue,lab)]:[])).flat();
+CAT.push(
+{id:'r1',sport:'run',title:'Footing en endurance',tags:['Course','Tapis ou extérieur'],goal:'Construire la caisse de base, celle qui te fait récupérer entre les rounds. Allure lente, sans jamais être essoufflé.',tips:'Si tu ne peux plus parler en phrases complètes, ralentis. Pour les tibias : petits pas, cadence rapide, terrain souple.',blocks:[{n:'Échauffement',s:[W('warm','Échauffement course',300,'2 min de marche rapide, puis trot très lent.')]},{n:'Footing',s:[W('work','Footing',1800,RC('foot','Petits pas, cadence rapide.'))]},RCD()]},
+{id:'r2',sport:'run',title:'Course-marche (tibias)',tags:['Course','Tapis ou extérieur','Reprise'],goal:'Reprendre ou augmenter le volume de course sans surcharger les tibias : 3 min de course, 1 min de marche.',tips:'La séance idéale quand les tibias ont tiré la fois d’avant. Ajoute un bloc par semaine si tout va bien.',blocks:[{n:'Échauffement',s:[W('warm','Échauffement course',300,'Marche rapide, puis trot très lent.')]},{n:'Course-marche',s:REP('Bloc',7,'Course facile',180,RC('foot'),'Marche active',60,'Marche rapide, respire.')},RCD()]},
+{id:'r3',sport:'run',title:'Fractionné court 30/30',tags:['Course','Tapis ou extérieur','Intense'],goal:'Monter la VMA et habituer le cœur aux changements de rythme du sparring : 2 séries de 8 × 30 s vite / 30 s lent.',tips:'Les premières accélérations doivent paraître faciles. Si tu ne tiens pas l’allure jusqu’au bout, pars moins vite.',blocks:[RWU(),{n:'Série 1',s:REP('Série 1',8,'Accélération 30 s',30,RC('court'),'Trot',30,'Trot très lent, sans t’arrêter.')},{n:'Récupération',s:[W('rest','Trot de récupération',180,'Trot très lent, respire profondément.')]},{n:'Série 2',s:REP('Série 2',8,'Accélération 30 s',30,RC('court'),'Trot',30,'Trot très lent, sans t’arrêter.')},RCD()]},
+{id:'r4',sport:'run',title:'Fractionné long 4 × 4 min',tags:['Course','Tapis ou extérieur','Intense'],goal:'Tenir un effort dur plusieurs minutes, comme un round engagé : 4 blocs de 4 min, 2 min de trot entre chaque.',tips:'Le 4e bloc doit être aussi rapide que le 1er : régule-toi au début.',blocks:[RWU(),{n:'Blocs rapides',s:REP('Bloc',4,'Bloc rapide',240,RC('long'),'Trot',120,'Trot très lent : laisse redescendre le souffle.')},RCD()]},
+{id:'r5',sport:'run',title:'Seuil 3 × 8 min',tags:['Course','Tapis ou extérieur'],goal:'Repousser le moment où tu t’essouffles : 3 × 8 min à allure soutenue mais tenable.',tips:'Allure régulière du début à la fin du bloc. Tu dois pouvoir dire une phrase courte.',blocks:[RWU(),{n:'Seuil',s:REP('Bloc',3,'Allure seuil',480,RC('seuil'),'Trot',120,'Trot lent, relâche les épaules.')},RCD()]},
+{id:'r6',sport:'run',title:'Rounds de course',tags:['Course','Tapis ou extérieur','Spécial boxe'],goal:'Le cardio au rythme d’un combat : 8 rounds de 3 min soutenus, 1 min de marche comme au coin.',tips:'Toutes les 30 s, accélère 5 s, comme un rush. Récupère vraiment pendant la minute de marche.',blocks:[RWU(),{n:'Rounds',s:REP('Round',8,'Round de course',180,RC('seuil','Toutes les 30 s, 5 s plus vite.'),'Marche active',60,'1 min de marche, comme la minute au coin.')},RCD()]},
+{id:'r7',sport:'run',title:'Course + shadow',tags:['Course','Shadow','Spécial boxe'],goal:'Boxer en étant déjà fatigué : 20 min de footing, puis 5 rounds de shadow, comme la fin d’un sparring.',tips:'En shadow, la garde doit rester haute malgré la fatigue des jambes. Qualité avant vitesse.',blocks:[{n:'Échauffement',s:[W('warm','Échauffement course',300,'Marche rapide, puis trot très lent.')]},{n:'Footing',s:[W('work','Footing',1200,RC('foot','Dernières 3 min un peu plus vite.')),W('rest','Repos',60,'Descends du tapis, bois un coup, mets-toi en garde.')]},{n:'Shadow',s:RP('Shadow',[['Shadow technique','Jab, 1-2, esquives : retrouve tes appuis après la course.'],['Shadow rythme','Combos de 3 coups et sortie d’axe.'],['Sparring imaginaire','Bouge sans cesse, garde haute.'],['Shadow rythme','20 s à 80 %, 10 s calme.'],['Sparring imaginaire','Dernier round : propre avant d’être vite.']],180,45)},RCD()]}
+);
+const isRun=c=>c&&c.sport==='run';
 const sum=a=>a.reduce((s,x)=>s+x.secs,0);
 const catMin=c=>Math.round((10+sum(c.blocks.flatMap(b=>b.s)))/60);
 const catPh=c=>[W('prep','Prépare-toi',10,c.title)].concat(c.blocks.flatMap(b=>b.s.map(s=>({...s,lab:s.lab||b.n}))));
@@ -565,7 +639,8 @@ function blkLines(b){
 }
 function vCat(){
   const c=CAT.find(x=>x.id===cs);
-  if(!c)return CAT.map(c=>'<div class="card" data-a="cat" data-id="'+c.id+'"><div class="row"><b>'+esc(c.title)+'</b><span class="rpe">≈ '+catMin(c)+' min</span></div><div class="mu" style="font-size:14px">'+c.tags.join(' · ')+'</div><p class="mu">'+esc(c.goal)+'</p></div>').join('');
+  const F=[['all','Tout'],['boxe','Boxe'],['run','Course']];
+  if(!c)return '<div class="chips">'+F.map(f=>'<button class="chip'+(catF===f[0]?' on':'')+'" data-a="catF" data-v="'+f[0]+'">'+f[1]+'</button>').join('')+'</div>'+CAT.filter(c=>catF==='all'||(catF==='run')===isRun(c)).map(c=>'<div class="card" data-a="cat" data-id="'+c.id+'"><div class="row"><b>'+esc(c.title)+'</b><span class="rpe">≈ '+catMin(c)+' min</span></div><div class="mu" style="font-size:14px">'+c.tags.join(' · ')+'</div><p class="mu">'+esc(c.goal)+'</p></div>').join('');
   return '<button class="x" data-a="catBack" style="font-size:15px;margin:8px 0">‹ Catalogue</button><div class="card"><b>'+esc(c.title)+'</b><p class="mu">'+esc(c.goal)+'</p><p class="mu">≈ '+catMin(c)+' min · '+c.tags.join(' · ')+'</p>'
    +c.blocks.map(b=>'<div class="lbl" style="margin-top:14px"><b>'+esc(b.n)+'</b> · '+Math.round(sum(b.s)/60)+' min</div>'+blkLines(b)).join('')
    +'<button class="btn" data-a="runCat" data-id="'+c.id+'">Lancer le timer</button><p class="mu" style="font-size:14px">💡 '+esc(c.tips)+'</p></div>';
@@ -594,10 +669,10 @@ function render(){
 }
 
 /* ---------- Actions ---------- */
-const draft=()=>({date:day(new Date()),type:'club',title:'',min:60,rpe:7,rounds:'',notes:''});
+const draft=()=>({date:day(new Date()),type:'club',title:'',min:60,rpe:7,rounds:'',km:'',notes:''});
 function saveLog(){
   if(!D)return;
-  S.logs.push({id:Date.now()+'',date:D.date||day(new Date()),type:D.type,title:D.title||'',min:Math.max(1,Math.round(+D.min)||1),rpe:D.rpe,rounds:+D.rounds||0,notes:(D.notes||'').trim(),u:Date.now()});
+  S.logs.push({id:Date.now()+'',date:D.date||day(new Date()),type:D.type,title:D.title||'',min:Math.max(1,Math.round(+D.min)||1),rpe:D.rpe,rounds:+D.rounds||0,km:Math.round((parseFloat(String(D.km||'').replace(',','.'))||0)*100)/100,notes:(D.notes||'').trim(),u:Date.now()});
   save();D=null;
 }
 const A={
@@ -628,6 +703,7 @@ const A={
   exp:doExport,cpy:doCopy,pst:doPaste,login:doLogin,logout:doLogout,sync(){sync(true)},
   how(d){openHow(d.n,d.c)},
   howClose(){const e=$('#hm');e.hidden=true;e.innerHTML=''},
+  catF(d){catF=d.v;render()},
   catBack(){cs=null;render();window.scrollTo(0,0)},
   runCat(d){const c=CAT.find(x=>x.id===d.id);if(c)startTimer(catPh(c),{cat:c})},
   bh(d){S.body.h=Math.min(230,Math.max(120,S.body.h+ +d.s));save();render()},

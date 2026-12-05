@@ -3,7 +3,7 @@
 // l'app affiche la dernière version publiée. Sans réseau, elle utilise la copie en cache.
 // Les autres fichiers (polices, icônes, bibliothèque) viennent du cache, rafraîchi en arrière-plan.
 // Seuls les fichiers de l'app (même origine) sont mis en cache : jamais les appels à Supabase.
-const CACHE = 'corner-v11';
+const CACHE = 'corner-v12';
 const FILES = ['./', './index.html', './manifest.webmanifest', './supabase.js', './fonts/barlow-condensed-latin-800-italic.woff2', './fonts/barlow-latin-500-normal.woff2', './fonts/barlow-latin-700-normal.woff2', './icon-192-v2.png', './icon-512-v2.png', './apple-touch-icon-v2.png'];
 
 self.addEventListener('install', e => {
