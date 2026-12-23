@@ -44,6 +44,13 @@ h2{font-family:var(--fh);font-style:italic;font-weight:800;font-size:20px;text-t
 .rpe{font-size:13px;font-weight:700;color:var(--ac);white-space:nowrap;text-align:right}
 .x{display:block;margin-top:6px;border:0;background:none;color:var(--mu);font-size:13px;padding:2px 0}
 .nt{font-size:14px;margin-top:4px}
+.mood{font-family:var(--fh);font-style:italic;font-weight:800;font-size:22px;text-transform:uppercase;line-height:1}
+.mP{color:#4FD6A0}.mM,.mN{color:#FFB65C}.mD{color:#FF6B78}
+.mb{width:44px;height:44px;border-radius:50%;border:1px solid var(--bd);background:var(--card2);color:var(--tx);font-size:22px;line-height:1}.mb:disabled{opacity:.3}
+.mn{font-family:var(--fh);font-style:italic;font-weight:800;font-size:24px;text-transform:uppercase}
+.sd{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:2px}.sw{background:#FFB65C}.st{background:var(--ac)}.sp{background:#4FD6A0}
+.rcs .rt{font-size:16px}.rcs .blk{padding:14px 0}.rcs .blk:last-child{padding-bottom:0}
+.qt{margin-top:6px}.tipl{margin-top:10px;color:var(--tx);font-weight:700}
 .wk{display:flex;align-items:center;gap:16px}
 .ring{flex:none;filter:drop-shadow(0 0 8px rgba(255,59,78,.5))}
 .big{font-family:var(--fh);font-style:italic;font-weight:800;font-size:52px;line-height:1}.big small{font-size:26px;color:var(--mu)}
@@ -127,7 +134,7 @@ const PRE={b6:{rounds:6,work:180,rest:60},a3:{rounds:3,work:120,rest:60},c12:{ro
 const COL={trans:'linear-gradient(160deg,#3A3A4C,#14141C)',prep:'radial-gradient(circle at 80% 0%,#3A2A55,#14141C 70%)',warm:'linear-gradient(160deg,#C2541E,#5A2010)',work:'linear-gradient(160deg,#FF3B4E,#9E1024)',rest:'linear-gradient(160deg,#16695A,#0B2E2A)',cool:'linear-gradient(160deg,#2A5BA8,#101C3A)'};
 const LK='corner-v1';
 let S={logs:[],cfg:{level:'inter',goal:3,rounds:6,work:180,rest:60},gen:{dur:30,focus:'mix',eq:'sac',sport:'boxe',rfocus:'foot',lieu:'tap'},body:{h:190,w:[{d:'2026-11-29',v:79}]},updated:0};
-let tab='home',mode='perso',plan=null,D=null,delArm=null,T=null,TI,AC,WI='',cs=null,catF='all';
+let tab='home',mode='perso',plan=null,D=null,delArm=null,T=null,TI,AC,WI='',cs=null,catF='all',rc=null,rcMsg='';
 
 /* ---------- Persistance (localStorage) + sauvegarde ---------- */
 let msg='';
@@ -514,6 +521,7 @@ function vLog(){
   return h+(L.length?L.map(l=>item(l,true)).join(''):'<p class="mu">Rien pour l’instant. Ajoute ta séance de club après l’entraînement.</p>');
 }
 function vProg(){
+  if(rc)return vRecap();
   const L=S.logs,now=new Date(),ms=day(now).slice(0,7),mo=L.filter(l=>l.date.slice(0,7)===ms);
   const r30=L.filter(l=>now-new Date(l.date+'T12:00')<30*864e5);
   const avg=r30.length?(r30.reduce((s,l)=>s+l.rpe,0)/r30.length).toFixed(1):'–';
@@ -523,13 +531,210 @@ function vProg(){
    +'<div class="stat"><b>'+mo.reduce((s,l)=>s+l.min,0)+'</b><span class="mu">minutes ce mois</span></div>'
    +'<div class="stat"><b>'+streak()+'</b><span class="mu">semaines d’affilée (objectif)</span></div>'
    +'<div class="stat"><b>'+avg+'</b><span class="mu">RPE moyen (30 j)</span></div>'
-   +(()=>{const rk=mo.filter(l=>l.km),km=rk.reduce((s,l)=>s+l.km,0),mn=rk.reduce((s,l)=>s+l.min,0);return L.some(l=>l.type==='course')?'<div class="stat"><b>'+(Math.round(km*10)/10).toString().replace('.',',')+'</b><span class="mu">km courus ce mois</span></div><div class="stat"><b>'+(km?pace(mn,km):'–')+'</b><span class="mu">allure moyenne (min/km)</span></div>':''})()+'</div>'
+   +(()=>{const rk=mo.filter(l=>l.km),km=rk.reduce((s,l)=>s+l.km,0),mn=rk.reduce((s,l)=>s+l.min,0);return L.some(l=>l.type==='course')?'<div class="stat"><b>'+(Math.round(km*10)/10).toString().replace('.',',')+'</b><span class="mu">km courus ce mois</span></div><div class="stat"><b>'+(km?pace(mn,km):'–')+'</b><span class="mu">allure moyenne (min/km)</span></div>':''})()+'</div>'+recapCard()
    +'<h2>Minutes par semaine</h2><div class="card"><div class="bars">'
    +ws.map((w,i)=>'<div class="bc"><span>'+(data[i]||'')+'</span><div class="bar" style="height:'+Math.round(data[i]/mx*90)+'px"></div><span>'+w.slice(8)+'/'+w.slice(5,7)+'</span></div>').join('')+'</div></div>'
    +vBody()+'<h2>Réglages</h2><div class="card"><div class="lbl">Niveau</div><div class="chips">'+Object.keys(LV).map(k=>chip('cfg','level',k,LV[k],S.cfg.level===k)).join('')+'</div>'
    +stp('goal','Objectif / semaine',v=>v)+'<div class="lbl">Transition entre deux exercices</div><div class="chips">'+[0,5,10].map(v=>chip('cfg','trans',v,v?v+' s':'Aucune',(S.cfg.trans==null?10:+S.cfg.trans)===v,1)).join('')+'</div></div>'
    +accountCard()+'<h2>Sauvegarde</h2><div class="card"><p class="mu" style="font-size:14px">Tes données sont enregistrées uniquement sur ce téléphone. Exporte-les de temps en temps : si tu vides les données du navigateur, elles sont perdues.</p><div class="mu" style="font-size:13px">'+(S.lastExport?'Dernier export : '+new Date(S.lastExport).toLocaleDateString('fr-FR'):'Jamais exporté')+'</div><button class="btn" data-a="exp">Exporter en fichier</button><button class="btn ghost" data-a="cpy">Copier dans le presse-papiers</button><button class="btn ghost" data-a="pst">Coller une sauvegarde</button><label class="btn ghost" style="text-align:center">Importer un fichier<input type="file" id="imp" accept=".json,application/json" hidden></label>'+(msg?'<p>'+esc(msg)+'</p>':'')+'</div>';
 }
+/* ---------- Récap mensuel des commentaires ---------- */
+// Analyse locale, par mots-clés : chaque commentaire est découpé en morceaux, puis on repère le thème et le ton de chacun.
+// Ce qui n'est pas compris n'est jamais deviné : la phrase reste visible dans la liste des commentaires.
+const nrm=s=>String(s||'').toLowerCase().replace(/œ/g,'oe').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9%]+/g,' ').trim();
+// g : corps = douleurs et gênes, forme = énergie et mental, tech = boxe et course. ses : séance du catalogue conseillée.
+const TH=[
+{k:'tibias',g:'corps',l:'Tibias',re:/\b(tibias?|periost\w*)\b/,tip:'Petits rebonds à la corde, marche en pente plutôt que course, et relevés de pointes deux fois par semaine.',ses:'c9'},
+{k:'mollets',g:'corps',l:'Mollets',re:/\b(mollets?|achille)\b/,tip:'Raccourcis la corde à l’échauffement et étire-les après chaque séance.',ses:'c11'},
+{k:'chevilles',g:'corps',l:'Chevilles et pieds',re:/\bchevilles?\b|\bmal (au|aux|a mes|a mon) pieds?\b/,tip:'Équilibre sur une jambe et mobilité avant de sauter ou de pivoter.',ses:'c9'},
+{k:'genoux',g:'corps',l:'Genoux',re:/\bgenoux?\b/,tip:'Pivote sur l’avant du pied, et limite la course tant que ça gêne.',ses:'c11'},
+{k:'cuisses',g:'corps',l:'Cuisses et hanches',re:/\b(cuisses?|ischios?|quadris?|quadriceps|adducteurs?|hanches?|fessiers?)\b/,tip:'Ouvertures de hanches à l’échauffement, étirements longs au retour au calme.',ses:'c11'},
+{k:'epaules',g:'corps',l:'Épaules',re:/\bepaules?\b/,tip:'Relâche-les entre les séries et baisse la puissance avant qu’elles ne se crispent.',ses:'c11'},
+{k:'dos',g:'corps',l:'Dos et nuque',re:/\b(dos|lombaires?|nuque|cervicales?|trapezes?)\b/,tip:'Plie les genoux dans les esquives plutôt que le dos, et garde du gainage chaque semaine.',ses:'c9'},
+{k:'mains',g:'corps',l:'Mains et poignets',re:/\b(poignets?|pouces?|phalanges?|doigts?|metacarpes?)\b|\bmal (a la|aux|a ma|a mes) mains?\b|\bmains? ((droite|gauche) )?(douloureu\w*|gonfle\w*|sensibles?)\b/,tip:'Vérifie tes bandes et l’alignement du poignet, et évite le sac jusqu’à ce que ça passe.',ses:'c11'},
+{k:'coudes',g:'corps',l:'Coudes',re:/\bcoudes?\b(?! (serre|rentre|colle|au corps))/,tip:'Ne tends pas complètement le bras dans le vide en shadow.',ses:'c11'},
+{k:'tete',g:'corps',l:'Tête',re:/\bmal (a la|de|au) (tete|crane)\b|\bmigraines?\b|\bvertiges?\b/,tip:'Après un coup reçu à la tête, arrête le sparring et vois un médecin si ça persiste.'},
+{k:'douleur',g:'corps',l:'Douleurs',re:/\b(douleurs?|bless\w+|contractures?|crampes?)\b/,tip:'Précise l’endroit dans ton commentaire : le récap pourra suivre son évolution.',ses:'c11',gen:1},
+{k:'energie',g:'forme',l:'Fatigue et récupération',re:/\b(fatigu\w*|creve\w*|epuis\w*|ko|courbatu\w*|dormi|sommeil|energie|jus|en forme|claquee?s?|jambes? lourdes?|recuperation|recupere\w*)\b/,tip:'Garde une seule séance dure par semaine et place une récupération active le lendemain du sparring.',ses:'c11'},
+{k:'mental',g:'forme',l:'Mental et concentration',re:/\b(motiv\w*|concentr\w*|confiance|stress\w*|peur|mental\w*|hesit\w*|frustr\w*)\b/,tip:'Donne-toi un seul objectif par séance, plus facile à tenir quand la tête ne suit pas.'},
+{k:'garde',g:'tech',l:'Garde',re:/\bgarde\b(?! (le|la|les|mon|ma|mes|du|de la|cette|ce|une?) (?!peu))|\bmains? (trop |bien |plus |un peu )?(basses?|hautes?)\b|\bbaiss\w* (les|mes|la|ma|ses) (mains?|bras|garde)\b/,tip:'Ramène la main au menton après chaque coup, surtout dans la dernière minute du round.',ses:'c6'},
+{k:'defense',g:'tech',l:'Défense et esquives',re:/\b(esquiv\w*|slips?|parades?|blocages?|defens\w*|contres?(?= )|contrer|pris (trop de |beaucoup de |plein de |des )?coups|prends (trop de |beaucoup de |plein de |des )?coups)\b/,tip:'Une esquive après chaque combinaison, sans exception, même au sac.',ses:'c6'},
+{k:'deplacements',g:'tech',l:'Déplacements et appuis',re:/\b(deplac\w*|appuis?|jeux? de (jambes?|pieds?)|pivots?|pivoter|sorties? d axe|sortir de l axe|equilibre|desequilibr\w*|footwork|statique)\b/,tip:'Frappe, puis sors de l’axe : ne termine jamais une série face au sac.',ses:'c1b'},
+{k:'jab',g:'tech',l:'Jab et directs',re:/\b(jabs?|directs?)\b/,tip:'Commence chaque série par un jab qui mesure la distance.',ses:'c3'},
+{k:'crochets',g:'tech',l:'Crochets et uppercuts',re:/\b(crochets?|uppercuts?|uppers?)\b/,tip:'Le coude à hauteur du poing, et c’est la hanche qui lance le coup.',ses:'c5'},
+{k:'combos',g:'tech',l:'Enchaînements',re:/\b(combos?|combinaisons?|enchainements?|enchainer|enchaine)\b/,tip:'Trois coups propres valent mieux que six brouillons.',ses:'c5'},
+{k:'puissance',g:'tech',l:'Puissance',re:/\b(puissan\w*|explosi\w*|frappes?|force)\b/,tip:'Cherche la rotation de hanche avant la force du bras.',ses:'c5'},
+{k:'distance',g:'tech',l:'Distance et timing',re:/\b(distances?(?! en km)|timing|allonge)\b/,tip:'Sers-toi de ton allonge : touche au bout du bras, puis ressors.',ses:'c3'},
+{k:'relachement',g:'tech',l:'Relâchement',re:/\b(relach\w*|crisp\w*|tendue?s?|contractee?s?)\b/,tip:'Épaules basses et poings fermés seulement à l’impact.',ses:'c6'},
+{k:'cardio',g:'tech',l:'Cardio et souffle',re:/\b(cardio|souffle|essouffl\w*|endurance|respir\w*|vma|caisse|asphyxi\w*)\b/,tip:'Un fractionné par semaine, et un footing facile pour la base.',ses:'c4'},
+{k:'rythme',g:'tech',l:'Rythme et régularité',re:/\b(rythme|cadence|tempo|fin de rounds?|derniers? rounds?)\b/,tip:'Pars à 70 % : le dernier round doit valoir le premier.',ses:'c8'},
+{k:'sparring',g:'tech',l:'Sparring',re:/\bsparrings?\b/,tip:'Choisis une seule consigne par sparring, par exemple « je sors après chaque jab ».',ses:'c8',gen:1},
+{k:'corde',g:'tech',l:'Corde à sauter',re:/\bcorde\b/,tip:'Poignets qui tournent, sauts de 2 à 3 cm, épaules basses.',ses:'c1'},
+{k:'course',g:'tech',l:'Course',re:/\b(course|courir|couru|allure|foulee|footing|tapis|fractionne)\b/,tip:'Petits pas rapides, et une allure où tu peux parler sur les footings.',ses:'r1'},
+{k:'renfo',g:'tech',l:'Gainage et renfo',re:/\b(gainage|pompes?|abdos?|renfo\w*|planche|squats?)\b/,tip:'Dix minutes en fin de séance suffisent si tu le fais chaque semaine.',ses:'c9'}
+];
+const thOf=k=>TH.find(t=>t.k===k);
+// Mots négatifs, positifs, et petits mots autorisés entre une négation et le mot visé.
+const NW='(?:mal|douleurs?|douloureu\\w*|genee?s?|genante?s?|tire|tirent|tiraill\\w*|raides?|raideurs?|lourde?s?|sensibles?|contractures?|courbatu\\w*|crampes?|bless\\w*|pique\\w*|brule\\w*|gonfle\\w*|coince\\w*|bloquee?s?|fragiles?|fatigu\\w*|creve\\w*|epuis\\w*|ko|claquee?s?|crame\\w*|morte?s?|essouffl\\w*|asphyxi\\w*|galere\\w*|faibles?|lente?s?|brouillon\\w*|crisp\\w*|tendue?s?|contractee?s?|stress\\w*|nul\\w*|mauvaise?s?|moyen\\w*|bof|frustr\\w*|decue?s?|problemes?|soucis?|oubli\\w*|perd\\w*|baisse\\w*|bas|basses?|tombe\\w*|desequilibr\\w*|instables?|irregulier\\w*|rate\\w*|imprecis\\w*|peine|peur|hesit\\w*|subie?|statique|vertiges?|migraines?|manqu\\w*|limite|souffle court|cass\\w*|craqu\\w*|aie|arretee?|force trop|pris (?:trop de |beaucoup de |plein de |des )?coups|prends (?:trop de |beaucoup de |plein de |des )?coups)';
+const DW='(?:dure?s?|difficiles?|difficultes?|compliquee?s?)';
+const PW='(?:bien|bon|bons|bonnes?|super|top|nickel|ok|parfait\\w*|genial\\w*|cool|mieux|meilleure?s?|progres\\w*|amelior\\w*|en forme|aise|fluid\\w*|propres?|solides?|stables?|contente?s?|satisfait\\w*|fier|fiere|kiff\\w*|excellente?s?|efficaces?|precise?s?|rapides?|faciles?|facilement|reussi\\w*|ras|impec\\w*|agreables?|motivee?s?|maitris\\w*|gere|geree?|plaisir|sympa|terrible|fou|ouf|regulier\\w*|hautes?|relachee?s?|tenue?|tiens|tient|passe creme)';
+const LK2='(?:de|d|du|des|trop|tres|vraiment|si|eu|ressenti|senti|fait|la|le|l|une?|aucune?|tant|aussi|plus|grosse?s?|reelle?s?|tout|super|encore|toujours|particuliere?|ete|etait|a|assez)';
+const rx=s=>new RegExp('\\b'+s+'\\b','g');
+const RWORK=new RegExp('\\b(?:a|faut|faudra|faudrait|dois|doit|devrais|continuer de|besoin de|reste a)(?: \\w+){0,3}? (?:travailler|bosser|ameliorer|revoir|corriger|mieux \\w+|retravailler|surveiller)\\b|\\b(?:il faut|il faudra|il faudrait|faut que|je dois|je devrais|dois|doit|penser a|pense a|faire attention|attention)\\b|\\bpeux mieux\\b|\\bpeut mieux\\b|\\bmieux faire\\b');
+const R_={
+  masInt:/\bpas mal (?=de |d |du |des )/g, // « pas mal de fatigue » = beaucoup
+  masInt2:new RegExp('\\b(?:pas mal|bien|bonnes?|bon) (?=(?:'+NW+'|'+DW+')\\b)','g'),
+  worst:rx('jamais(?: eu| ete)? (?:aussi|autant|si)(?: de| d)? '+NW),
+  gone:/\b(douleurs?|mal|genes?)( \w+){0,4} (disparue?s?|envolee?s?|passee?s?|parties?|finies?)\b/g,
+  moreNeg:rx('(?:de plus en plus|encore plus|beaucoup plus|un peu plus|toujours plus)(?: de| d)? '+NW),
+  noMore:rx('(?:n (?:ai|est|avais|y a|a)|ne \\w+|j ai|ca) plus(?: '+LK2+'){0,2} '+NW),
+  noMore2:rx('plus (?:aucune?|du tout|jamais)(?: '+LK2+'){0,2} '+NW),
+  noMore3:/\bplus mal\b/g,
+  amb:rx('plus (?:de |d )(?:'+NW+'|souffle|energie|jus|force|jambes|cardio|puissance|motivation)'),
+  emptied:/\b(n (ai|avais)|ne \w+|j avais|j ai) plus (de |d )(souffle|energie|jus|force|jambes|cardio|puissance|motivation)\b/g,
+  notNeg:rx('(?:pas|sans|aucune?|zero|0|moins|jamais|ni)(?: '+LK2+'){0,3} (?:'+NW+'|'+DW+')'),
+  notPos:rx('(?:pas|moins|jamais|peu|ni)(?: '+LK2+'){0,3} '+PW),
+  lack:/\b(pas|peu|plus) assez\b|\bmanqu\w*\b|\b(pas|moins|peu) (de |d )(souffle|energie|jus|force|puissance|rythme|motivation|concentration)\b|\bpas encore\b/g,
+  felt0:/\b(rien|pas|jamais) (res)?senti\b|\brien a signaler\b/g,
+  tooPos:/\btrop (bien|bon|bonne|cool|contente?|genial)\b/g,
+  notToo:/\bpas trop\b/g,
+  too:/\btrop\b/g,
+  neg:rx(NW),dur:rx(DW),pos:rx(PW)
+};
+// Ton d'un morceau : -1 à surveiller ou à travailler, 1 positif, 0 neutre ou ambigu.
+function tone(t,ths){
+  if(RWORK.test(t))return{p:-1,work:1};
+  let x=' '+t+' ',s=0,hit=0;
+  const eat=(re,v)=>{x=x.replace(re,()=>{s+=v;hit++;return ' ~ '})};
+  x=x.replace(/\bun (petit )?peu plus\b/g,'encore plus').replace(/\bun (petit )?peu\b/g,' ').replace(/\bbas du (?=dos)/g,'').replace(R_.masInt,' ').replace(R_.masInt2,'');
+  eat(R_.worst,-1);eat(R_.gone,1);eat(R_.moreNeg,-1);eat(R_.emptied,-1);eat(R_.noMore,1);eat(R_.noMore2,1);eat(R_.noMore3,1);
+  R_.amb.lastIndex=0;if(R_.amb.test(x))return{p:0,amb:1};
+  eat(R_.felt0,1);eat(R_.notNeg,1);eat(R_.notPos,-1);eat(R_.lack,-1);eat(R_.tooPos,1);x=x.replace(R_.notToo,' ');eat(R_.too,-1);
+  const n0=hit;eat(R_.neg,-1);const neg=hit>n0;
+  if(ths.length)eat(R_.dur,-1);
+  eat(R_.pos,1);
+  const body=ths.some(k=>thOf(k).g==='corps');
+  if(body&&/\ba cause (de|d|du|des)\b/.test(x))return{p:-1};
+  if(body&&!hit&&/\b(res)?sen(ti|s|t|tais)\b/.test(x))s=-1;
+  if(body&&neg&&s>=0)s=-1; // une douleur n'est jamais effacée par un mot positif dans le même morceau
+  return{p:Math.sign(s)};
+}
+function themesIn(t){
+  const a=TH.filter(h=>h.re.test(t)).map(h=>h.k);
+  const spec=a.filter(k=>!thOf(k).gen);
+  return spec.length?spec.filter((k,i)=>a.indexOf(k)>=0):a;
+}
+// Découpe un commentaire en phrases, puis en morceaux, et renvoie [{th,p,q}] (q = phrase d'origine).
+function readNote(txt){
+  const out=[];
+  String(txt||'').split(/\n+|[.!?;…]+(?=\s|$)/).map(s=>s.trim()).filter(Boolean).forEach(sent=>{
+    const parts=[];let sep='';
+    sent.split(/(,(?!\d)|\s+(?:mais|et|par contre|en revanche|cependant|puis|sauf)\s+|\s[-–—]\s|\s?\+\s?|\()/i).forEach((x,i)=>{
+      if(i%2){sep=/et/i.test(x.trim())&&x.trim().length===2?'et':/,|\+/.test(x)?',':'x';return}
+      const t=nrm(x);if(!t)return;const ths=themesIn(t);parts.push({t,ths,sep,...tone(t,ths)});sep='';
+    });
+    parts.forEach((c,i)=>{
+      if(!c.ths.length||c.p||c.amb)return;
+      const w=c.t.split(' ').length,pv=parts[i-1],nx=parts[i+1];
+      if(pv&&pv.p&&(c.sep==='et'||c.sep===',')&&(w===1||/^\w+ (aussi|pareil|idem)$/.test(c.t)||/^(au|aux|a la|a l|le|la|les|l|mes|mon|ma|du|des|de|d)\b/.test(c.t)&&w<=4)){c.p=pv.p;c.work=pv.work}
+      else if(nx&&nx.p&&nx.sep==='et'&&w<=2)c.p=nx.p;
+    });
+    // « tibias : ok », « garde, nickel » : un ton sans thème juste après un thème sans ton s'y rattache.
+    parts.forEach((c,i)=>{const nx=parts[i+1];if(c.ths.length&&!c.p&&!c.amb&&nx&&nx.p&&!nx.ths.length&&nx.t.split(' ').length<=3&&nx.sep!=='x')c.p=nx.p});
+    parts.forEach(c=>{if(c.ths.length)c.ths.forEach(k=>{if(c.p)out.push({th:k,p:c.p,q:sent})});else if(c.p)out.push({th:null,p:c.p,q:sent})});
+  });
+  return out;
+}
+const mshift=(m,n)=>{const d=new Date(m+'-15T12:00');d.setMonth(d.getMonth()+n);return day(d).slice(0,7)};
+const mname=(m,y)=>new Date(m+'-15T12:00').toLocaleDateString('fr-FR',y?{month:'long',year:'numeric'}:{month:'long'});
+const deM=m=>{const n=mname(m);return(/^[aeiouhàâéèêîôû]/i.test(n)?'d’':'de ')+n};
+const n1=v=>v.toFixed(1).replace('.',',');
+const pl=(n,w)=>n+' '+w+(n>1?'s':'');
+function monthData(m){
+  const L=S.logs.filter(l=>l.date.slice(0,7)===m).sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));
+  const C=L.filter(l=>(l.notes||'').trim()),th={};let good=0,bad=0;
+  C.forEach(l=>{
+    const r=readNote(l.notes),seen={};let s=0;
+    r.forEach(x=>{s+=x.p;if(!x.th)return;
+      const o=th[x.th]=th[x.th]||{k:x.th,neg:[],pos:[]},id=x.th+x.p;if(seen[id])return;seen[id]=1;
+      (x.p<0?o.neg:o.pos).push({d:l.date,q:x.q})});
+    if(s>0)good++;else if(s<0)bad++;
+  });
+  return{m,L,C,th,good,bad,rpe:L.length?L.reduce((s,l)=>s+l.rpe,0)/L.length:0};
+}
+function recap(m){
+  const a=monthData(m),b=monthData(mshift(m,-1)),watch=[],work=[],up=[];
+  Object.values(a.th).forEach(o=>{
+    const t=thOf(o.k),pv=b.th[o.k]||{neg:[],pos:[]},ln=o.neg.length?o.neg[o.neg.length-1].d:'',lp=o.pos.length?o.pos[o.pos.length-1].d:'';
+    const better=o.pos.length&&(!o.neg.length||(lp>ln&&o.pos.length>=o.neg.length));
+    const e={...o,t,pv};
+    if(better){e.note=o.neg.length?'Signalé '+(o.neg.length>1?o.neg.length+' fois':'une fois')+' plus tôt dans le mois, mieux depuis.':pv.neg.length?'Signalé en '+mname(b.m)+', positif ce mois-ci.':'';up.push(e)}
+    else if(o.neg.length){
+      const n=o.neg.length,p=pv.neg.length;
+      e.note=(p?(n>p?'En hausse par rapport à '+mname(b.m)+' ('+p+' → '+n+').':n<p?'En baisse par rapport à '+mname(b.m)+' ('+p+' → '+n+').':'Autant qu’en '+mname(b.m)+'.'):'')+(lp>ln?' Mieux le '+dfmt(lp)+'.':'');
+      (t.g==='tech'?work:watch).push(e)}
+  });
+  // Point signalé le mois dernier et plus du tout ce mois-ci (seulement si le mois est assez commenté pour que ça veuille dire quelque chose).
+  if(a.C.length>=4)Object.values(b.th).forEach(o=>{if(o.neg.length>=2&&!a.th[o.k])up.push({k:o.k,neg:[],pos:[],t:thOf(o.k),pv:o,note:'Signalé '+o.neg.length+' fois en '+mname(b.m)+', plus mentionné ce mois-ci.'})});
+  const by=f=>(x,y)=>y[f].length-x[f].length;
+  watch.sort(by('neg'));work.sort(by('neg'));up.sort(by('pos'));
+  const n=a.good+a.bad;
+  const mood=!a.C.length?'':!n?'Neutre':a.good>=a.bad*2?'Positif':a.bad>=a.good*2?'Difficile':'Mitigé';
+  return{a,b,watch,work,up,mood};
+}
+const low=s=>s.charAt(0).toLowerCase()+s.slice(1);
+function recapLine(r){
+  const {a,watch,work,up}=r;
+  if(!a.L.length)return'Aucune séance enregistrée ce mois-ci.';
+  if(!a.C.length)return'Aucun commentaire ce mois-ci. Ajoutes-en un à la fin de tes séances pour remplir le récap.';
+  const o=[];
+  if(watch[0])o.push('À surveiller : '+low(watch[0].t.l)+'.');
+  if(work[0])o.push('À travailler : '+low(work[0].t.l)+'.');
+  if(up[0])o.push('En progrès : '+low(up[0].t.l)+'.');
+  return o.join(' ')||'Rien de marquant dans tes commentaires pour l’instant.';
+}
+const firstM=()=>S.logs.reduce((m,l)=>l.date.slice(0,7)<m?l.date.slice(0,7):m,day(new Date()).slice(0,7));
+function recapCard(){
+  if(!S.logs.length)return'';
+  const m=day(new Date()).slice(0,7),r=recap(m);
+  return'<h2>Récap '+deM(m)+'</h2><div class="card">'+(r.mood?'<div class="row"><span class="mu" style="font-size:14px">Ressenti global</span><span class="mood m'+r.mood[0]+'">'+r.mood+'</span></div>':'')
+   +'<p>'+esc(recapLine(r))+'</p><button class="btn" data-a="rcOpen" data-m="'+m+'">Voir le récap</button></div>';
+}
+function rcItem(e,pos){
+  const L=(pos?e.pos:e.neg).slice(-3).reverse(),n=(pos?e.pos:e.neg).length,c=!pos&&e.t.ses&&CAT.find(x=>x.id===e.t.ses);
+  return'<div class="blk"><div class="row"><b class="rt">'+esc(e.t.l)+'</b><span class="mu" style="white-space:nowrap">'+(n?pl(n,'séance'):'')+'</span></div>'
+   +(e.note?'<div class="mu">'+esc(e.note.trim())+'</div>':'')
+   +L.map(x=>'<div class="qt"><span class="mu">'+dfmt(x.d)+'</span> « '+esc(x.q.length>150?x.q.slice(0,147).trim()+'…':x.q)+' »</div>').join('')
+   +(pos?'':'<div class="tipl">'+esc(e.t.tip)+(e.t.g==='corps'&&e.k!=='douleur'&&(n>=3||(n>=2&&e.pv.neg.length>=2))?' Ça revient souvent : parles-en à un kiné ou à un médecin du sport.':'')+'</div>')
+   +(c?'<button class="hb" data-a="rcCat" data-id="'+c.id+'">Séance : '+esc(c.title)+'</button>':'')+'</div>';
+}
+const rcSec=(t,sub,cls,list,pos)=>list.length?'<h2><i class="sd '+cls+'"></i>'+t+'</h2><div class="card rcs"><div class="mu" style="font-size:14px;margin-bottom:8px">'+sub+'</div>'+list.slice(0,5).map(e=>rcItem(e,pos)).join('')+'</div>':'';
+function vRecap(){
+  const m=rc,cur=day(new Date()).slice(0,7),f=firstM(),r=recap(m),{a,b,watch,work,up,mood}=r;
+  let h='<button class="x" data-a="rcBack" style="font-size:15px;margin:8px 0;min-height:44px">‹ Progrès</button><h1>Récap</h1>'
+   +'<div class="row" style="margin:10px 0"><button class="mb" data-a="rcM" data-s="-1" aria-label="Mois précédent"'+(m<=f?' disabled':'')+'>‹</button><b class="mn">'+mname(m,1)+'</b><button class="mb" data-a="rcM" data-s="1" aria-label="Mois suivant"'+(m>=cur?' disabled':'')+'>›</button></div>';
+  if(!a.C.length)return h+'<div class="card"><p class="mu">'+esc(recapLine(r))+'</p></div>';
+  h+='<div class="card"><div class="row"><b>Ressenti global</b><span class="mood m'+mood[0]+'">'+mood+'</span></div>'
+   +'<p>'+pl(a.C.length,'commentaire')+' sur '+pl(a.L.length,'séance')+' : '+pl(a.good,'positif')+', '+pl(a.bad,'négatif')+(a.C.length-a.good-a.bad?', '+pl(a.C.length-a.good-a.bad,'neutre'):'')+'.</p>'
+   +'<p class="mu">Intensité moyenne '+n1(a.rpe)+' / 10'+(b.L.length?', contre '+n1(b.rpe)+' en '+mname(b.m):'')+'.</p>'
+   +(a.C.length<4?'<p class="mu" style="font-size:14px">Peu de commentaires pour l’instant : les tendances sont à prendre avec recul.</p>':'')+'</div>';
+  h+=rcSec('À surveiller','Ton corps et ta forme','sw',watch)+rcSec('À travailler','Technique et cardio','st',work)+rcSec('En progrès','Ce qui va bien ou s’améliore','sp',up,true);
+  if(!watch.length&&!work.length&&!up.length)h+='<div class="card"><p class="mu">Aucun thème reconnu dans tes commentaires. Cite un point précis, par exemple « garde trop basse en fin de round » ou « tibias ok ».</p></div>';
+  h+='<h2>Tous les commentaires</h2>'+[...a.C].reverse().map(l=>'<div class="item"><div><b>'+esc(TL[l.type]||'Séance')+(l.title?' · '+esc(l.title):'')+'</b><div class="mu" style="font-size:14px">'+dfmt(l.date)+'</div><div class="nt">'+esc(l.notes)+'</div></div><div class="rpe">RPE '+l.rpe+'</div></div>').join('');
+  h+='<h2>Aller plus loin</h2><div class="card"><p class="mu" style="font-size:14px">Ce récap repère des mots-clés, il ne comprend pas toutes les nuances. Pour une vraie analyse, copie le mois et colle-le dans Claude.</p><button class="btn ghost" data-a="rcCopy">Copier pour Claude</button>'+(rcMsg?'<p>'+esc(rcMsg)+'</p>':'')+'</div>';
+  return h;
+}
+function recapPrompt(m){
+  const a=monthData(m);
+  return'Voici mes séances de boxe et de course '+deM(m)+' '+m.slice(0,4)+', avec mes commentaires. Fais-moi un récap court : ressenti global, points d’attention physiques, points techniques à travailler, progrès, puis 3 priorités pour le mois suivant. Appuie-toi sur les commentaires en citant les dates, et n’invente rien.\n\n'
+   +a.L.map(l=>'- '+l.date+' · '+(TL[l.type]||'Séance')+(l.title?' · '+l.title:'')+' · '+l.min+' min'+(l.km?' · '+String(l.km).replace('.',',')+' km':'')+' · RPE '+l.rpe+'/10 : '+((l.notes||'').trim().replace(/\s*\n\s*/g,' / ')||'(sans commentaire)')).join('\n');
+}
+async function rcCopy(){
+  try{await navigator.clipboard.writeText(recapPrompt(rc));rcMsg='Copié. Colle-le dans une conversation avec Claude.'}
+  catch(e){rcMsg='Copie impossible sur ce navigateur.'}
+  render();
+}
+
 /* ---------- Catalogue ---------- */
 const W=(kind,name,secs,cue,lab)=>({kind,name,secs,cue,lab:lab||''});
 const RP=(lab,list,secs,rest)=>list.flatMap((r,i)=>[W('work',r[0],secs,r[1],lab+' · '+(i+1)+'/'+list.length)].concat(rest&&i<list.length-1?[W('rest','Repos',rest,'Respire, relâche les épaules.',lab)]:[]));
@@ -676,7 +881,7 @@ function saveLog(){
   save();D=null;
 }
 const A={
-  tab(d){tab=d.t;msg='';render();window.scrollTo(0,0)},
+  tab(d){tab=d.t;msg='';rc=null;rcMsg='';render();window.scrollTo(0,0)},
   goTrain(){tab='train';mode='perso';render();window.scrollTo(0,0)},
   mode(d){mode=d.v;cs=null;render()},
   newLog(){tab='log';D=draft();render();window.scrollTo(0,0)},
@@ -706,6 +911,11 @@ const A={
   catF(d){catF=d.v;render()},
   catBack(){cs=null;render();window.scrollTo(0,0)},
   runCat(d){const c=CAT.find(x=>x.id===d.id);if(c)startTimer(catPh(c),{cat:c})},
+  rcOpen(d){rc=d.m;rcMsg='';render();window.scrollTo(0,0)},
+  rcBack(){rc=null;rcMsg='';render();window.scrollTo(0,0)},
+  rcM(d){const m=mshift(rc,+d.s);if(m<firstM()||m>day(new Date()).slice(0,7))return;rc=m;rcMsg='';render()},
+  rcCat(d){tab='train';mode='cat';catF='all';cs=d.id;rc=null;render();window.scrollTo(0,0)},
+  rcCopy,
   bh(d){S.body.h=Math.min(230,Math.max(120,S.body.h+ +d.s));save();render()},
   addW(){
     const v=parseFloat(String(WI).replace(',','.'));if(!(v>20&&v<300))return;
